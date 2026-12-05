@@ -23,7 +23,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "GLAPP"; }
+    const juce::String getName() const override { return GLAPP_XL ? "GLAPP XL" : "GLAPP"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
     bool isMidiEffect() const override { return false; }
@@ -62,6 +62,7 @@ public:
     std::array<std::atomic<int>, gl::NT> uiHits {};
     std::atomic<int> currentPreset { -1 };
     std::atomic<int> navStatus { 0 };   // NAV: 0 av, 1 väntar på BETONG, 2 hör BETONG
+    std::atomic<bool> uiSong { false };  // XL: låtmotorn är på (för tidslinjen)
 
 private:
     void timerCallback() override;
@@ -73,6 +74,7 @@ private:
     mh::NavMotor navMotor;
     void foljMotorn (gl::Engine& e, int n);
     std::atomic<float> *pKey = nullptr, *pScale = nullptr;
+    std::atomic<float> *pSong = nullptr, *pForm = nullptr, *pEnergi = nullptr, *pVariation = nullptr, *pKanalPer = nullptr;   // XL
     void setParam (const juce::String& id, float value);
     void applyTrack (int t, const gl::TrackGen& g);
     juce::ValueTree snapshot();

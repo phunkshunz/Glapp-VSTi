@@ -5,6 +5,10 @@
 #include "About.h"
 
 class StepGrid;
+
+// Fönstrets storlek. XL är 44 px högre för låtmotorns remsa.
+constexpr int kGlappW = 1120;
+constexpr int kGlappH = GLAPP_XL ? 724 : 680;
 class LaneRow;
 class Urverket;
 
@@ -60,7 +64,24 @@ private:
     ParamToggle iton { "I TONART" };
 
     juce::Rectangle<int> topArea, laneArea, rightArea, shopArea, grooveArea, urArea;
+#if GLAPP_XL
+    // GLAPP XL: låtmotorn, kanal per spår och två spårbankar (1-8 / 9-16)
+    ParamToggle songBtn { juce::String::fromUTF8 ("LÅTMOTOR") }, kanalPer { juce::String::fromUTF8 ("KANAL PER SPÅR") };
+    ParamCombo formBox;
+    MiniKnob energi, variation;
+    juce::TextButton bankA { juce::String::fromUTF8 ("SPÅR 1–8") }, bankB { juce::String::fromUTF8 ("SPÅR 9–16") };
+    juce::Rectangle<int> songArea, timeArea;
+    int bank = 0;
+    void setBank (int b);
+    void paintTimeline (juce::Graphics&);
+    double viewPpq = 0.0;
+    bool viewPlaying = false;
+#endif
+#if GLAPP_XL
+    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 1.0" };
+#else
     AboutOverlay about { "GLAPP", utf8 ("MIDI-maskin för mikrosläp och fasdrift") + " · v2.1" };
+#endif
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GlappPanel)
 };

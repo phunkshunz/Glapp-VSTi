@@ -33,6 +33,7 @@ double headPos (const Engine& e, int t, double ppq)
 class GlappLogo : public juce::Component
 {
 public:
+    static constexpr const char* kName = GLAPP_XL ? "GLAPP XL" : "GLAPP";
     std::function<void()> onClick;
     void paint (juce::Graphics& g) override
     {
@@ -40,13 +41,13 @@ public:
         auto r = getLocalBounds();
         g.setColour (mh::Form::ink());
         g.setFont (mh::Form::text (30.0f, true, 0.22f));
-        g.drawText ("GLAPP", r.removeFromTop (40), juce::Justification::centredLeft);
+        g.drawText (kName, r.removeFromTop (40), juce::Justification::centredLeft);
         g.setColour (mh::Form::ink3());
         g.setFont (mh::Form::text (9.5f, false, 0.2f));
         g.drawText ("MASKINHALLEN  /  PHUNKSHUNZ", r.removeFromTop (14), juce::Justification::centredLeft);
         // signalfärgen, en gång: en liten fyrkant efter namnet
         g.setColour (mh::Form::accent());
-        const float wx = 6.0f + juce::GlyphArrangement::getStringWidth (mh::Form::text (30.0f, true, 0.22f), "GLAPP");
+        const float wx = 6.0f + juce::GlyphArrangement::getStringWidth (mh::Form::text (30.0f, true, 0.22f), kName);
         g.fillRect (juce::Rectangle<float> (wx, 25.0f, 5.0f, 5.0f));
     }
     void mouseUp (const juce::MouseEvent&) override { if (onClick) onClick(); }
@@ -170,9 +171,9 @@ public:
     LaneRow (GlappProcessor& p, int track, std::function<void (int)> onSelect) : proc (p), t (track), grid (p, track), select (std::move (onSelect))
     {
         auto& s = proc.apvts;
-        nameBtn.setButtonText (U (roleName (t)));
+        nameBtn.setButtonText (U (trackName (t)));
         nameBtn.setColour (juce::TextButton::textColourOffId, mh::Form::ink());
-        nameBtn.setTooltip (U ("Visa ") + U (roleName (t)) + U (" i verkstaden"));
+        nameBtn.setTooltip (U ("Visa ") + U (trackName (t)) + U (" i verkstaden"));
         nameBtn.onClick = [this] { select (t); };
         addAndMakeVisible (nameBtn);
         addAndMakeVisible (grid);
@@ -196,7 +197,7 @@ public:
         addAndMakeVisible (tyst);
 
         dice.accent = ArmColours::lane (t);
-        dice.setTooltip (U ("Slumpa ") + U (roleName (t)) + U (" med reglerna för vald STIL."));
+        dice.setTooltip (U ("Slumpa ") + U (trackName (t)) + U (" med reglerna för vald STIL."));
         dice.onClick = [this] { proc.diceLane (t); };
         addAndMakeVisible (dice);
     }
@@ -427,10 +428,33 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     for (auto* c : std::initializer_list<juce::Component*> { &takt, &orbit, &orbTakt, &hand, &handTakt, &ackord, &note, &kanal, &niva, &chans, &gate, &rensa, &riffBtn, &iton })
         addAndMakeVisible (*c);
 
+#if GLAPP_XL
+    songBtn.attach (s, "lmotor");
+    songBtn.setColour (juce::TextButton::buttonOnColourId, sodiumDk);
+    songBtn.setTooltip (U ("LÅTMOTOR: GLAPP XL bygger hela låten själv. Intro, uppbyggnad, dropp, break, lyft med virvelrulle och utro. Spår kommer in och går ut på 4-taktsgränser, så att det låter som en låt och inte som misstag. Följer låtens position i Bitwig: takt 1 = introts början."));
+    formBox.attach (s, "lform");
+    formBox.setTooltip (U ("Låtens form. KLUBB 128 = full klubblåt, KORT 64 = snabb skiss, HYPNOS 96 = långa uppbyggnader och långt dropp, MARATON = rullar i evighet utan intro och utro."));
+    energi.attach (s, "energi", "ENERGI");
+    energi.slider.setTooltip (U ("Hur fullt droppet blir: hur många av lagren (färgspår och spår 9–16) som är med."));
+    variation.attach (s, "variation", "VARIATION");
+    variation.slider.setTooltip (U ("Hur ofta lagren byts ut. Var åttonde takt kan ett färgspår gå ut och ett annat komma in, och varje varv väljer nya."));
+    kanalPer.attach (s, "kanalper");
+    kanalPer.setTooltip (U ("Spår 1–16 skickar på MIDI-kanal 1–16. Då kan ett GLAPP XL styra flera maskiner samtidigt: lägg en Note Receiver per maskin i Bitwig och välj kanal."));
+    for (auto* k : { &energi, &variation }) k->setAccent (sodium);
+    bankA.onClick = [this] { setBank (0); };
+    bankB.onClick = [this] { setBank (1); };
+    bankA.setTooltip (U ("Visa spår 1–8 (grunden)."));
+    bankB.setTooltip (U ("Visa spår 9–16 (XL-lagren: öppen hat, clap, perk 3, perk 4, tom, klick 2, lead, stab)."));
+    for (auto* c : std::initializer_list<juce::Component*> { &songBtn, &formBox, &energi, &variation, &kanalPer, &bankA, &bankB }) addAndMakeVisible (*c);
+#endif
+
     addChildComponent (about);
     selectLane (selected);
+#if GLAPP_XL
+    setBank (0);
+#endif
 
-    setSize (1120, 680);
+    setSize (kGlappW, kGlappH);
     startTimerHz (30);
 }
 
@@ -495,6 +519,11 @@ void GlappPanel::timerCallback()
     for (int t = 0; t < NT; ++t)
         lanes[(size_t) t]->setView (view, ppq, playing, proc.uiHits[(size_t) t].load());
     urverk->setView (view, ppq, playing);
+#if GLAPP_XL
+    viewPpq = ppq;
+    viewPlaying = playing;
+    repaint (songArea);
+#endif
 
     const auto lbl = proc.presetLabel();
     if (presetBtn.getButtonText() != lbl) presetBtn.setButtonText (lbl);
@@ -520,7 +549,7 @@ void GlappPanel::paint (juce::Graphics& g)
     label (g, { kit.getX(), kit.getY() - 13, 110, 12 }, "KIT");
     label (g, { tonart.getX(), tonart.getY() - 13, 58, 12 }, U ("TONART"));
     label (g, { skala.getX(), skala.getY() - 13, 94, 12 }, U ("SKALA"));
-    drawPanel (g, shopArea, U ("VERKSTAD  ·  ") + U (roleName (selected)), U ("klick = på/av · dra = velocity · scroll = tonhöjd · shift = spöknot · högerklick = rensa steg"));
+    drawPanel (g, shopArea, U ("VERKSTAD  ·  ") + U (trackName (selected)), U ("klick = på/av · dra = velocity · scroll = tonhöjd · shift = spöknot · högerklick = rensa steg"));
 
     label (g, { stil.getX(), stil.getY() - 13, 120, 12 }, "STIL");
     label (g, { presetBtn.getX(), presetBtn.getY() - 13, 120, 12 }, "PRESET");
@@ -531,7 +560,62 @@ void GlappPanel::paint (juce::Graphics& g)
         label (g, { c->getX(), c->getY() - 13, c->getWidth() + 40, 12 }, U (names[i]));
     }
     label (g, { ilMode.getX(), ilMode.getY() - 13, 140, 12 }, U ("INTERLOCK LÄGE"));
+#if GLAPP_XL
+    paintTimeline (g);
+#endif
 }
+
+#if GLAPP_XL
+void GlappPanel::setBank (int b)
+{
+    bank = juce::jlimit (0, 1, b);
+    for (int t = 0; t < NT; ++t) lanes[(size_t) t]->setVisible (t / 8 == bank);
+    bankA.setToggleState (bank == 0, juce::dontSendNotification);
+    bankB.setToggleState (bank == 1, juce::dontSendNotification);
+    selectLane (bank * 8 + (selected % 8));
+    resized();
+}
+
+// Låtens tidslinje: delarna i formen, var vi är nu och vilket varv.
+void GlappPanel::paintTimeline (juce::Graphics& g)
+{
+    g.setColour (mh::Form::hair());
+    g.fillRect (songArea.withHeight (1));
+    auto r = timeArea.toFloat();
+    if (r.getWidth() < 20.0f) return;
+    const auto& e = view;
+    const int f = juce::jlimit (0, Engine::numForms() - 1, e.song.form);
+    const auto F = Engine::form (f);
+    const int total = Engine::formBars (f);
+    const bool on = e.song.on;
+    static const juce::uint32 fasCol[] = { 0xff3a4148, 0xff5a4a32, 0xffc8641a, 0xff2f4f57, 0xff8a6a24, 0xff3a4148 };
+    float x = r.getX();
+    for (int i = 0; i < F.n; ++i)
+    {
+        const float w = r.getWidth() * (float) F.d[i].bars / (float) total;
+        auto seg = juce::Rectangle<float> (x, r.getY(), w, r.getHeight()).reduced (1.0f, 0.0f);
+        g.setColour (juce::Colour (fasCol[F.d[i].fas]).withMultipliedAlpha (on ? 1.0f : 0.35f));
+        g.fillRect (seg);
+        g.setColour (on ? mh::Form::ink() : mh::Form::ink3());
+        g.setFont (mh::Form::text (9.0f, true, 0.1f));
+        if (w > 30.0f) g.drawText (U (Engine::fasName (F.d[i].fas)), seg.toNearestInt().reduced (4, 0), juce::Justification::centredLeft, false);
+        x += w;
+    }
+    if (! on) return;
+    const int64_t bar = e.barOf (viewPpq);
+    const auto p = e.songPos (bar);
+    const double inForm = std::fmod ((double) std::max<int64_t> (0, bar) + (viewPpq / e.barPpq - std::floor (viewPpq / e.barPpq)), (double) total);
+    const float hx = r.getX() + r.getWidth() * (float) (inForm / total);
+    g.setColour (mh::Form::ink());
+    g.fillRect (juce::Rectangle<float> (hx - 1.0f, r.getY() - 3.0f, 2.0f, r.getHeight() + 6.0f));
+    // text till höger om remsan: takt, varv
+    g.setColour (mh::Form::ink2());
+    g.setFont (mh::Form::mono (9.5f));
+    const juce::String info = U ("TAKT ") + juce::String ((int) (bar % total) + 1) + "/" + juce::String (total)
+                            + (p.cycle > 0 ? U ("  VARV ") + juce::String ((int) p.cycle + 1) : juce::String());
+    g.drawText (info, juce::Rectangle<float> (r.getX(), r.getBottom() + 1.0f, r.getWidth(), 11.0f).toNearestInt(), juce::Justification::centredRight, false);
+}
+#endif
 
 void GlappPanel::resized()
 {
@@ -572,6 +656,28 @@ void GlappPanel::resized()
 
     // verkstaden längst ner
     shopArea = r.removeFromBottom (104);
+#if GLAPP_XL
+    r.removeFromBottom (4);
+    songArea = r.removeFromBottom (40);
+    {
+        auto a = songArea.withTrimmedTop (4);
+        songBtn.setBounds (a.removeFromLeft (92).withSizeKeepingCentre (92, 24));
+        a.removeFromLeft (8);
+        formBox.setBounds (a.removeFromLeft (104).withSizeKeepingCentre (104, 24));
+        a.removeFromLeft (8);
+        energi.setBounds (a.removeFromLeft (52));
+        variation.setBounds (a.removeFromLeft (60));
+        a.removeFromLeft (10);
+        auto bk = a.removeFromRight (176).withSizeKeepingCentre (176, 24);
+        bankA.setBounds (bk.removeFromLeft (86));
+        bk.removeFromLeft (4);
+        bankB.setBounds (bk);
+        a.removeFromRight (8);
+        kanalPer.setBounds (a.removeFromRight (118).withSizeKeepingCentre (118, 24));
+        a.removeFromRight (12);
+        timeArea = a.withSizeKeepingCentre (a.getWidth(), 16).translated (0, -4);
+    }
+#endif
     {
         auto s = shopArea.reduced (12, 6).withTrimmedTop (22);
         auto combos = s.removeFromLeft (606);
@@ -633,8 +739,14 @@ void GlappPanel::resized()
     // spåren
     r.removeFromRight (10);
     laneArea = r;
+#if GLAPP_XL
+    const int h = r.getHeight() / 8;
+    for (int t = 0; t < NT; ++t)
+        if (t / 8 == bank) lanes[(size_t) t]->setBounds (r.removeFromTop (h).reduced (0, 1));
+#else
     const int h = r.getHeight() / NT;
     for (auto& l : lanes) l->setBounds (r.removeFromTop (h).reduced (0, 1));
+#endif
 }
 
 //==============================================================================
@@ -651,7 +763,7 @@ GlappEditor::GlappEditor (GlappProcessor& p) : AudioProcessorEditor (&p), proc (
         juce::MessageManager::callAsync ([self] { if (self != nullptr) self->byggPanel(); });
     };
     addAndMakeVisible (sprakKnapp);
-    setSize (1120, 680);
+    setSize (kGlappW, kGlappH);
 }
 
 GlappEditor::~GlappEditor() = default;

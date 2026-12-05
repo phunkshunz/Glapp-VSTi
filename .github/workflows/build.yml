@@ -1,10 +1,11 @@
-name: Bygg GLAPP
+name: Bygg GLAPP XL
 
+# Grenen xl bygger GLAPP XL. Inga publika releaser: zipparna ligger som
+# Actions-artefakter (som de betalda maskinerna), så att gratis-GLAPP:s
+# "latest release"-länkar på main aldrig pekar på XL.
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
+    branches: [xl]
   workflow_dispatch:
 
 permissions:
@@ -22,19 +23,21 @@ jobs:
           mkdir -p dist
           google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer \
             --virtual-time-budget=20000 --run-all-compositor-stages-before-draw \
-            --print-to-pdf="$PWD/dist/GLAPP-Manual.pdf" "file://$PWD/manual/manual.html"
-          test -s dist/GLAPP-Manual.pdf
+            --print-to-pdf="$PWD/dist/GLAPP-XL-Manual.pdf" "file://$PWD/manual/manual.html"
+          test -s dist/GLAPP-XL-Manual.pdf
 
-      - name: Testa motorn
+      - name: Testa motorn (GLAPP och GLAPP XL)
         run: |
           g++ -std=c++17 -O2 -Isrc tests/engine_test.cpp -o engine_test
           ./engine_test
+          g++ -std=c++17 -O2 -DGLAPP_XL=1 -Isrc tests/xl_test.cpp -o xl_test
+          ./xl_test
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
           name: GLAPP-Manual
-          path: dist/GLAPP-Manual.pdf
+          path: dist/GLAPP-XL-Manual.pdf
 
   macos:
     needs: manual
@@ -45,6 +48,7 @@ jobs:
       - name: Konfigurera
         run: >
           cmake -B build
+          -DGLAPP_XL=ON
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
           -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
@@ -61,22 +65,23 @@ jobs:
       - name: Paketera
         run: |
           ART=build/Glapp_artefacts/Release
-          mkdir -p dist/GLAPP
-          cp -R "$ART/VST3/GLAPP.vst3" dist/GLAPP/
-          cp -R "$ART/AU/GLAPP.component" dist/GLAPP/
-          cp -R "$ART/Standalone/GLAPP.app" dist/GLAPP/
-          cp scripts/installera.command dist/GLAPP/
-          chmod +x dist/GLAPP/installera.command
-          for b in dist/GLAPP/GLAPP.vst3 dist/GLAPP/GLAPP.component dist/GLAPP/GLAPP.app; do
+          mkdir -p "dist/GLAPP XL"
+          cp -R "$ART/VST3/GLAPP XL.vst3" "dist/GLAPP XL/"
+          cp -R "$ART/AU/GLAPP XL.component" "dist/GLAPP XL/"
+          cp -R "$ART/Standalone/GLAPP XL.app" "dist/GLAPP XL/"
+          cp scripts/installera-xl.command "dist/GLAPP XL/"
+          chmod +x "dist/GLAPP XL/installera-xl.command"
+          cp dist/GLAPP/*.pdf "dist/GLAPP XL/" 2>/dev/null || true
+          for b in "dist/GLAPP XL/GLAPP XL.vst3" "dist/GLAPP XL/GLAPP XL.component" "dist/GLAPP XL/GLAPP XL.app"; do
             codesign --force --deep --sign - "$b"
           done
-          cd dist && ditto -c -k --keepParent GLAPP GLAPP-macOS.zip
+          cd dist && ditto -c -k --keepParent "GLAPP XL" GLAPP-XL-macOS.zip
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
-          name: GLAPP-macOS
-          path: dist/GLAPP-macOS.zip
+          name: GLAPP-XL-macOS
+          path: dist/GLAPP-XL-macOS.zip
 
   windows:
     needs: manual
@@ -86,7 +91,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Konfigurera
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DGLAPP_XL=ON
 
       - name: Bygg
         run: cmake --build build --config Release --target Glapp_VST3 -j 3
@@ -100,14 +105,16 @@ jobs:
       - name: Paketera
         shell: pwsh
         run: |
-          Copy-Item -Recurse "build/Glapp_artefacts/Release/VST3/GLAPP.vst3" "dist/GLAPP/"
-          Compress-Archive -Path "dist/GLAPP" -DestinationPath "dist/GLAPP-Windows.zip"
+          New-Item -ItemType Directory -Force -Path "dist/GLAPP XL" | Out-Null
+          Copy-Item -Recurse "build/Glapp_artefacts/Release/VST3/GLAPP XL.vst3" "dist/GLAPP XL/"
+          Copy-Item "dist/GLAPP/*.pdf" "dist/GLAPP XL/" -ErrorAction SilentlyContinue
+          Compress-Archive -Path "dist/GLAPP XL" -DestinationPath "dist/GLAPP-XL-Windows.zip"
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
-          name: GLAPP-Windows
-          path: dist/GLAPP-Windows.zip
+          name: GLAPP-XL-Windows
+          path: dist/GLAPP-XL-Windows.zip
 
   linux:
     needs: manual
@@ -121,7 +128,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libasound2-dev libjack-jackd2-dev ladspa-sdk libcurl4-openssl-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libwebkit2gtk-4.0-dev libglu1-mesa-dev mesa-common-dev
 
       - name: Konfigurera
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DGLAPP_XL=ON -DCMAKE_BUILD_TYPE=Release
 
       - name: Bygg
         run: cmake --build build --config Release --target Glapp_VST3 Glapp_LV2 -j 4
@@ -134,43 +141,14 @@ jobs:
 
       - name: Paketera
         run: |
-          mkdir -p dist/GLAPP
-          for t in Glapp; do
-            cp -R build/${t}_artefacts/Release/VST3/*.vst3 dist/GLAPP/
-            cp -R build/${t}_artefacts/Release/LV2/*.lv2 dist/GLAPP/
-          done
-          cp scripts/installera-linux.sh dist/GLAPP/
-          chmod +x dist/GLAPP/installera-linux.sh
-          cd dist && zip -r -y GLAPP-Linux.zip GLAPP
+          mkdir -p "dist/GLAPP XL"
+          cp -R build/Glapp_artefacts/Release/VST3/*.vst3 "dist/GLAPP XL/"
+          cp -R build/Glapp_artefacts/Release/LV2/*.lv2 "dist/GLAPP XL/"
+          cp dist/GLAPP/*.pdf "dist/GLAPP XL/" 2>/dev/null || true
+          cd dist && zip -r -y GLAPP-XL-Linux.zip "GLAPP XL"
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
-          name: GLAPP-Linux
-          path: dist/GLAPP-Linux.zip
-
-  # Varje bygge på main blir en release, så att
-  # .../releases/latest/download/GLAPP-macOS.zip alltid ger senaste versionen.
-  release:
-    if: always() && github.event_name == 'push' && needs.macos.result == 'success'
-    needs: [manual, macos, windows, linux]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Skapa release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('glapp-bygge-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('GLAPP bygge {0}', github.run_number) }}
-          target_commitish: ${{ github.sha }}
-          make_latest: true
-          body: "Mac: ladda ner GLAPP-macOS.zip och installera enligt README. Windows: GLAPP-Windows.zip (VST3). Linux: GLAPP-Linux.zip (VST3 + LV2). Manualen ligger i zipparna och som PDF här."
-          files: |
-            dist/GLAPP-macOS.zip
-            dist/GLAPP-Windows.zip
-            dist/GLAPP-Linux.zip
-            dist/GLAPP-Manual.pdf
+          name: GLAPP-XL-Linux
+          path: dist/GLAPP-XL-Linux.zip

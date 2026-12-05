@@ -7,6 +7,24 @@ namespace sprak
 {
 inline constexpr Par kOrdlista[] =
 {
+    // GLAPP XL
+    { "LÅTMOTOR", "SONG ENGINE" },
+    { "KANAL PER SPÅR", "CHANNEL PER TRACK" },
+    { "SPÅR 1–8", "TRACKS 1–8" },
+    { "SPÅR 9–16", "TRACKS 9–16" },
+    { "ENERGI", "ENERGY" },
+    { "FORM", "FORM" },
+    { "INTRO", "INTRO" }, { "BYGG", "BUILD" }, { "DROPP", "DROP" }, { "LYFT", "LIFT" }, { "UTRO", "OUTRO" },
+    { "TAKT ", "BAR " }, { "  VARV ", "  LOOP " },
+    { "ÖPPEN HAT", "OPEN HAT" }, { "CLAP", "CLAP" }, { "PERK 3", "PERC 3" }, { "PERK 4", "PERC 4" }, { "TOM", "TOM" }, { "KLICK 2", "CLICK 2" }, { "STAB", "STAB" },
+    { "16 spår, egen låtmotor, mikrosläp och fasdrift", "16 tracks, own song engine, micro-drag and phase drift" },
+    { "LÅTMOTOR: GLAPP XL bygger hela låten själv. Intro, uppbyggnad, dropp, break, lyft med virvelrulle och utro. Spår kommer in och går ut på 4-taktsgränser, så att det låter som en låt och inte som misstag. Följer låtens position i Bitwig: takt 1 = introts början.", "SONG ENGINE: GLAPP XL builds the whole track by itself. Intro, build, drop, break, lift with a snare roll, and outro. Tracks come in and drop out on 4-bar boundaries, so it sounds like a song, not mistakes. Follows the song position in your DAW: bar 1 = start of the intro." },
+    { "Låtens form. KLUBB 128 = full klubblåt, KORT 64 = snabb skiss, HYPNOS 96 = långa uppbyggnader och långt dropp, MARATON = rullar i evighet utan intro och utro.", "Song form. KLUBB 128 = full club track, KORT 64 = quick sketch, HYPNOS 96 = long builds and a long drop, MARATON = rolls forever with no intro or outro." },
+    { "Hur fullt droppet blir: hur många av lagren (färgspår och spår 9–16) som är med.", "How full the drop gets: how many of the layers (colour tracks and tracks 9–16) join in." },
+    { "Hur ofta lagren byts ut. Var åttonde takt kan ett färgspår gå ut och ett annat komma in, och varje varv väljer nya.", "How often the layers swap. Every eighth bar one colour track can drop out and another come in, and every loop picks new ones." },
+    { "Spår 1–16 skickar på MIDI-kanal 1–16. Då kan ett GLAPP XL styra flera maskiner samtidigt: lägg en Note Receiver per maskin i Bitwig och välj kanal.", "Tracks 1–16 send on MIDI channels 1–16, so one GLAPP XL can drive several machines at once: put a Note Receiver per machine in your DAW and pick the channel." },
+    { "Visa spår 1–8 (grunden).", "Show tracks 1–8 (the foundation)." },
+    { "Visa spår 9–16 (XL-lagren: öppen hat, clap, perk 3, perk 4, tom, klick 2, lead, stab).", "Show tracks 9–16 (the XL layers: open hat, clap, perc 3, perc 4, tom, click 2, lead, stab)." },
     { "TONART", "KEY" },
     { "SKALA", "SCALE" },
     { "I TONART", "IN KEY" },

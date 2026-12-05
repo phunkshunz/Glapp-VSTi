@@ -28,7 +28,7 @@
 
 namespace gl
 {
-struct TungKit { const char* name; const char* file[NT]; };
+struct TungKit { const char* name; const char* file[NROLES]; };
 
 // KICK, RIM, HAT, PERK 1, PERK 2, KLICK, BAS, ACKORD
 inline constexpr TungKit kTungKits[] = {
@@ -64,7 +64,7 @@ public:
 
     void trigger (int role, int note, int vel)
     {
-        if (role < 0 || role >= NT) return;
+        if (role < 0 || role >= NROLES) return;
         const int k = juce::jlimit (0, kNumTungKits - 1, kit.load (std::memory_order_relaxed));
         const auto* smp = samples[(size_t) k][(size_t) role].get();
         if (smp == nullptr || smp->l.empty()) return;
@@ -116,13 +116,13 @@ private:
        #if GLAPP_HAS_KIT
         juce::FlacAudioFormat flac;
         for (int k = 0; k < kNumTungKits; ++k)
-            for (int r = 0; r < NT; ++r)
+            for (int r = 0; r < NROLES; ++r)
             {
                 const juce::String want = juce::String (kTungKits[k].file[r]) + ".flac";
                 // samma fil i flera kit: dela den
                 std::shared_ptr<Sample> found;
                 for (int k2 = 0; k2 < k && found == nullptr; ++k2)
-                    for (int r2 = 0; r2 < NT; ++r2)
+                    for (int r2 = 0; r2 < NROLES; ++r2)
                         if (juce::String (kTungKits[k2].file[r2]) + ".flac" == want && samples[(size_t) k2][(size_t) r2] != nullptr)
                         { found = samples[(size_t) k2][(size_t) r2]; break; }
                 if (found == nullptr)
@@ -255,7 +255,7 @@ private:
     }
 
     double sr = 48000.0;
-    std::array<std::array<std::shared_ptr<Sample>, NT>, kNumTungKits> samples {};
+    std::array<std::array<std::shared_ptr<Sample>, NROLES>, kNumTungKits> samples {};
     std::array<Voice, 32> voices {};
     std::vector<float> kickBuf, busBuf, duckBuf;
     std::array<std::vector<float>, 4> rumble;

@@ -3,6 +3,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Model.h"
+#include "Engine.h"
 
 namespace gl
 {
@@ -31,7 +32,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     for (int t = 0; t < NT; ++t)
     {
-        const String pre = String (roleName (t)) + " ";
+        const String pre = String::fromUTF8 (trackName (t)) + " ";
         L.add (std::make_unique<AudioParameterBool> (ParameterID { tid (t, "tyst"), 1 }, pre + "TYST", false));
         L.add (std::make_unique<AudioParameterBool> (ParameterID { tid (t, "frys"), 1 }, pre + "FRYS", false));
         L.add (std::make_unique<AudioParameterInt> (ParameterID { tid (t, "langd"), 1 }, pre + U ("LÄNGD"), 1, MAXS, 16));
@@ -56,7 +57,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "hand"), 1 }, pre + U ("HÄNDELSE"), toSA (eventNames()), 0));
         L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "handtakt"), 1 }, pre + U ("HÄNDELSE TAKT"), toSA (barsNames()), 3));
         L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "ackord"), 1 }, pre + "ACKORD", toSA (chordNames()), 0));
-        L.add (std::make_unique<AudioParameterBool> (ParameterID { tid (t, "iton"), 1 }, pre + "I TONART", t == RBas || t == RAckord));
+        L.add (std::make_unique<AudioParameterBool> (ParameterID { tid (t, "iton"), 1 }, pre + "I TONART", roleOf (t) == RBas || roleOf (t) == RAckord));
     }
     // TONART och SKALA: NOT + FRI = som förut
     L.add (std::make_unique<AudioParameterChoice> (ParameterID { "tonart", 1 }, "TONART", toSA (keyNames()), 0));
@@ -90,6 +91,16 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     // NAV: lyssna på BETONG (swing, släp och var kicken slår)
     L.add (std::make_unique<AudioParameterBool> (ParameterID { "nav", 1 }, "NAV", false));
     L.add (std::make_unique<AudioParameterBool> (ParameterID { "motor", 1 }, "Motor", true));   // 3.5: följ motorn i BETONG (kräver NAV)
+#if GLAPP_XL
+    // GLAPP XL: egen låtmotor och en MIDI-kanal per spår
+    L.add (std::make_unique<AudioParameterBool> (ParameterID { "lmotor", 1 }, U ("LÅTMOTOR"), true));
+    L.add (std::make_unique<AudioParameterChoice> (ParameterID { "lform", 1 }, "FORM", toSA (Engine::formNames()), 0));
+    L.add (std::make_unique<AudioParameterFloat> (ParameterID { "energi", 1 }, "ENERGI", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.75f,
+                                                  AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
+    L.add (std::make_unique<AudioParameterFloat> (ParameterID { "variation", 1 }, "VARIATION", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.5f,
+                                                  AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
+    L.add (std::make_unique<AudioParameterBool> (ParameterID { "kanalper", 1 }, U ("KANAL PER SPÅR"), false));
+#endif
     return L;
 }
 } // namespace gl

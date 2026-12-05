@@ -25,12 +25,26 @@ set(PHZ_EXTRA_FORMATS "")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(PHZ_EXTRA_FORMATS LV2)
 endif()
+# GLAPP XL: samma källkod, 16 spår och egen låtmotor. Bygg med -DGLAPP_XL=ON.
+# Eget namn, egen plugin-kod och eget bundle-id, så att XL och gratis-GLAPP kan ligga bredvid varandra.
+option(GLAPP_XL "Bygg GLAPP XL i stället för GLAPP" OFF)
+if(GLAPP_XL)
+    set(GLAPP_PRODUCT "GLAPP XL")
+    set(GLAPP_BUNDLE "com.phunkshunz.glappxl")
+    set(GLAPP_CODE Glxl)
+    set(GLAPP_LV2 "https://phunkshunz.github.io/lv2/GlappXL")
+else()
+    set(GLAPP_PRODUCT "GLAPP")
+    set(GLAPP_BUNDLE "com.phunkshunz.glapp")
+    set(GLAPP_CODE Glap)
+    set(GLAPP_LV2 "https://phunkshunz.github.io/lv2/Glapp")
+endif()
 juce_add_plugin(Glapp
     COMPANY_NAME "Phunkshunz AUDIO"
-    PRODUCT_NAME "GLAPP"
-    BUNDLE_ID "com.phunkshunz.glapp"
+    PRODUCT_NAME "${GLAPP_PRODUCT}"
+    BUNDLE_ID "${GLAPP_BUNDLE}"
     PLUGIN_MANUFACTURER_CODE Phnk
-    PLUGIN_CODE Glap
+    PLUGIN_CODE ${GLAPP_CODE}
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT TRUE
@@ -39,13 +53,17 @@ juce_add_plugin(Glapp
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Instrument Generator Drum
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
-    LV2URI "https://phunkshunz.github.io/lv2/Glapp"
+    LV2URI "${GLAPP_LV2}"
     FORMATS VST3 AU Standalone ${PHZ_EXTRA_FORMATS})
 
 target_sources(Glapp
     PRIVATE
         src/PluginProcessor.cpp
         src/PluginEditor.cpp)
+
+if(GLAPP_XL)
+    target_compile_definitions(Glapp PUBLIC GLAPP_XL=1)
+endif()
 
 target_compile_definitions(Glapp
     PUBLIC
@@ -82,6 +100,9 @@ option(GLAPP_TESTS "Bygg GLAPP-testerna" OFF)
 if(GLAPP_TESTS)
     juce_add_console_app(GlappTest PRODUCT_NAME "GlappTest")
     target_sources(GlappTest PRIVATE tests/plugin_test.cpp src/PluginProcessor.cpp src/PluginEditor.cpp)
+    if(GLAPP_XL)
+        target_compile_definitions(GlappTest PRIVATE GLAPP_XL=1)
+    endif()
     target_compile_definitions(GlappTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_ALSA=0 JUCE_JACK=0
         JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(GlappTest PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)

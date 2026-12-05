@@ -35,6 +35,13 @@ GlappProcessor::GlappProcessor()
     pMotor = apvts.getRawParameterValue ("motor");
     pKey = apvts.getRawParameterValue ("tonart");
     pScale = apvts.getRawParameterValue ("skala");
+#if GLAPP_XL
+    pSong = apvts.getRawParameterValue ("lmotor");
+    pForm = apvts.getRawParameterValue ("lform");
+    pEnergi = apvts.getRawParameterValue ("energi");
+    pVariation = apvts.getRawParameterValue ("variation");
+    pKanalPer = apvts.getRawParameterValue ("kanalper");
+#endif
     startTimerHz (5);
 
     pending.reserve (512);
@@ -82,7 +89,7 @@ void GlappProcessor::readConfig (Engine& e) const
     {
         const auto& r = raw[(size_t) t];
         auto& c = e.tr[(size_t) t];
-        c.role = t;
+        c.role = roleOf (t);
         c.mute = r.p[KTyst]->load() > 0.5f;
         c.length = juce::jlimit (1, MAXS, juce::roundToInt (r.p[KLangd]->load()));
         c.div = juce::roundToInt (r.p[KTakt]->load());
@@ -110,6 +117,16 @@ void GlappProcessor::readConfig (Engine& e) const
     e.g.seed = seed.load();
     e.g.key = juce::roundToInt (pKey->load());
     e.g.scale = juce::roundToInt (pScale->load());
+    e.song = {};
+    e.g.chanPerTrack = false;
+    if (pSong != nullptr)
+    {
+        e.song.on = pSong->load() > 0.5f;
+        e.song.form = juce::roundToInt (pForm->load());
+        e.song.energy = pEnergi->load();
+        e.song.variation = pVariation->load();
+        e.g.chanPerTrack = pKanalPer->load() > 0.5f;
+    }
     e.pat = &pattern;
 }
 
@@ -119,7 +136,7 @@ void GlappProcessor::readConfig (Engine& e) const
 // och fullt i droppet.
 void GlappProcessor::foljMotorn (Engine& e, int n)
 {
-    if (pNav->load() <= 0.5f || pMotor->load() <= 0.5f || ! navReady.load()) { navMotor.active = false; return; }
+    if (pNav->load() <= 0.5f || pMotor->load() <= 0.5f || ! navReady.load() || e.song.on) { navMotor.active = false; return; }   // XL: egen låtmotor går före BETONGs
     navMotor.update (nav, juce::Time::currentTimeMillis(), n / juce::jmax (1.0, sr));
     if (! navMotor.active) return;
     const auto& m = navMotor;
@@ -235,7 +252,9 @@ void GlappProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
             if (provOn)
             {
                 if (s > rendered) { prov.render (L, R, rendered, s - rendered, provLevel); rendered = s; }
-                prov.trigger (e.track, e.note, e.vel);
+                // spår 9-16 (XL) spelar sin rolls sampling; tonhöjden räknas från spårets egen standardnot
+                const int role = roleOf (e.track);
+                prov.trigger (role, e.note - (36 + e.track) + (36 + role), e.vel);
             }
             uiHits[(size_t) e.track].fetch_add (1, std::memory_order_relaxed);
         }
@@ -269,6 +288,7 @@ void GlappProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     uiBpm.store (bpm);
     uiBarPpq.store (barPpq);
     uiPlaying.store (running);
+    uiSong.store (engine.song.on);
 }
 
 void GlappProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -316,7 +336,7 @@ void GlappProcessor::diceAll()
     {
         const bool frozen = apvts.getRawParameterValue (tid (t, "frys"))->load() > 0.5f;
         if (frozen) { if (t == RPerk1) perk1Len = cur.tr[RPerk1].length; continue; }
-        auto g = diceTrack (t, style, r, cur.tr[(size_t) t], t == RPerk2 ? perk1Len : (t == RPerk1 ? cur.tr[RPerk2].length : 0));
+        auto g = diceTrack (roleOf (t), style, r, cur.tr[(size_t) t], t == RPerk2 ? perk1Len : (t == RPerk1 ? cur.tr[RPerk2].length : 0));
         if (t == RPerk1) perk1Len = g.cfg.length;
         applyTrack (t, g);
     }
@@ -337,7 +357,7 @@ void GlappProcessor::diceLane (int t)
     const int style = juce::roundToInt (apvts.getRawParameterValue ("stil")->load());
     Rng r ((uint64_t) juce::Random::getSystemRandom().nextInt64());
     const int avoid = t == RPerk1 ? cur.tr[RPerk2].length : (t == RPerk2 ? cur.tr[RPerk1].length : 0);
-    applyTrack (t, diceTrack (t, style, r, cur.tr[(size_t) t], avoid));
+    applyTrack (t, diceTrack (roleOf (t), style, r, cur.tr[(size_t) t], avoid));
     currentPreset.store (-1);
 }
 
@@ -350,7 +370,7 @@ void GlappProcessor::riffLane (int t)
     readConfig (cur);
     const int style = juce::roundToInt (apvts.getRawParameterValue ("stil")->load());
     Rng r ((uint64_t) juce::Random::getSystemRandom().nextInt64());
-    applyTrack (t, riffTrack (t, style, r, cur.tr[(size_t) t], cur.g.scale));
+    applyTrack (t, riffTrack (roleOf (t), style, r, cur.tr[(size_t) t], cur.g.scale));
     setParam (tid (t, "iton"), 1.0f);
     currentPreset.store (-1);
 }
@@ -365,8 +385,8 @@ void GlappProcessor::riffAll()
     for (int t = 0; t < NT; ++t)
     {
         if (apvts.getRawParameterValue (tid (t, "frys"))->load() > 0.5f) continue;
-        if (! (t == RBas || t == RAckord || cur.tr[(size_t) t].inKey)) continue;
-        applyTrack (t, riffTrack (t, style, r, cur.tr[(size_t) t], cur.g.scale));
+        if (! (roleOf (t) == RBas || roleOf (t) == RAckord || cur.tr[(size_t) t].inKey)) continue;
+        applyTrack (t, riffTrack (roleOf (t), style, r, cur.tr[(size_t) t], cur.g.scale));
     }
     currentPreset.store (-1);
 }
@@ -381,7 +401,7 @@ void GlappProcessor::orbitEvolve()
     {
         if (apvts.getRawParameterValue (tid (t, "frys"))->load() > 0.5f) continue;
         auto c = cur.tr[(size_t) t];
-        diceOrbit (t, r, c);
+        diceOrbit (roleOf (t), r, c);
         setParam (tid (t, "orbit"), (float) c.orbit);
         setParam (tid (t, "orbtakt"), (float) c.orbitBars);
         setParam (tid (t, "hand"), (float) c.event);
@@ -405,11 +425,12 @@ void GlappProcessor::loadPreset (int index)
     Rng r (presetSeed (index));
     const int style = presetStyle (index);
     int perk1Len = 0;
+    Rng rx (presetSeed (index) ^ 0x584C584Cull);   // XL: spår 9-16 har en egen slump, så spår 1-8 blir exakt som i GLAPP
     for (int t = 0; t < NT; ++t)
     {
         // frysta spår lämnas i fred även vid preset-byte
         const bool frozen = apvts.getRawParameterValue (tid (t, "frys"))->load() > 0.5f;
-        auto g = diceTrack (t, style, r, cur.tr[(size_t) t], t == RPerk2 ? perk1Len : 0);
+        auto g = diceTrack (roleOf (t), style, t < 8 ? r : rx, cur.tr[(size_t) t], t == RPerk2 ? perk1Len : 0);
         if (t == RPerk1) perk1Len = g.cfg.length;
         if (! frozen) applyTrack (t, g);
     }

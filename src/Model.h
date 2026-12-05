@@ -10,9 +10,14 @@
 #include <string>
 #include <vector>
 
+#ifndef GLAPP_XL
+#define GLAPP_XL 0         // GLAPP XL: byggs med -DGLAPP_XL=ON (16 spår, egen låtmotor)
+#endif
+
 namespace gl
 {
-constexpr int NT = 8;      // antal spår
+constexpr int NT = GLAPP_XL ? 16 : 8;   // antal spår
+constexpr int NROLES = 8;               // antal roller (tärningens regler)
 constexpr int MAXS = 32;   // max steg per spår
 
 // Spårens roller. Rollen styr tärningens regler och interlock (KICK är ankaret).
@@ -21,7 +26,21 @@ enum Role { RKick, RRim, RHat, RPerk1, RPerk2, RKlick, RBas, RAckord };
 inline const char* roleName (int r)
 {
     static const char* n[] = { "KICK", "RIM", "HAT", "PERK 1", "PERK 2", "KLICK", "BAS", "ACKORD" };
-    return n[(r < 0 || r >= NT) ? 0 : r];
+    return n[(r < 0 || r >= NROLES) ? 0 : r];
+}
+
+// GLAPP XL: spår 9-16 lånar reglerna från en roll men har egna namn.
+inline int roleOf (int t)
+{
+    static const int m[] = { RKick, RRim, RHat, RPerk1, RPerk2, RKlick, RBas, RAckord,
+                             RHat, RRim, RPerk1, RPerk2, RPerk1, RKlick, RBas, RAckord };
+    return m[(t < 0 || t >= 16) ? 0 : t];
+}
+inline const char* trackName (int t)
+{
+    static const char* n[] = { "KICK", "RIM", "HAT", "PERK 1", "PERK 2", "KLICK", "BAS", "ACKORD",
+                               "ÖPPEN HAT", "CLAP", "PERK 3", "PERK 4", "TOM", "KLICK 2", "LEAD", "STAB" };
+    return n[(t < 0 || t >= NT) ? 0 : t];
 }
 
 // ---------------------------------------------------------------- val-listor
@@ -225,13 +244,14 @@ struct GlobalCfg
     uint32_t seed = 1;
     int key = 0;          // 0 = NOT, 1..12 = C..B
     int scale = 0;        // 0 = FRI
+    bool chanPerTrack = false;   // XL: spår 1-16 skickar på kanal 1-16
 };
 
 // TOMRUM: hur gärna en roll tappar slag. Hat och klick går först, kicken aldrig.
 inline double tomrumWeight (int role)
 {
     static const double w[] = { 0.0, 0.35, 1.0, 0.8, 0.8, 0.9, 0.45, 0.6 };
-    return w[(role < 0 || role >= NT) ? 0 : role];
+    return w[(role < 0 || role >= NROLES) ? 0 : role];
 }
 
 // Snabb deterministisk slump: samma steg ger alltid samma värde, så att
