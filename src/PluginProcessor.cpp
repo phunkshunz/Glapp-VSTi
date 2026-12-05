@@ -41,8 +41,8 @@ GlappProcessor::GlappProcessor()
     pEnergi = apvts.getRawParameterValue ("energi");
     pVariation = apvts.getRawParameterValue ("variation");
     pKanalPer = apvts.getRawParameterValue ("kanalper");
-    pFolj = apvts.getRawParameterValue ("folj");
-    pFoljTakt = apvts.getRawParameterValue ("foljtakt");
+    pProg = apvts.getRawParameterValue ("folj");
+    pProgBars = apvts.getRawParameterValue ("foljtakt");
     pGlitch = apvts.getRawParameterValue ("glitch");
     pGlitchLage = apvts.getRawParameterValue ("glitchlage");
     for (int t = 0; t < NT; ++t)
@@ -137,8 +137,8 @@ void GlappProcessor::readConfig (Engine& e) const
         e.song.energy = pEnergi->load();
         e.song.variation = pVariation->load();
         e.g.chanPerTrack = pKanalPer->load() > 0.5f;
-        e.g.prog = juce::roundToInt (pFolj->load());
-        e.g.progBars = juce::roundToInt (pFoljTakt->load());
+        e.g.prog = juce::roundToInt (pProg->load());
+        e.g.progBars = juce::roundToInt (pProgBars->load());
         e.g.glitch = pGlitch->load();
         e.g.glitchMode = juce::roundToInt (pGlitchLage->load());
     }

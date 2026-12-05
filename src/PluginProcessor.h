@@ -75,7 +75,7 @@ private:
     void foljMotorn (gl::Engine& e, int n);
     std::atomic<float> *pKey = nullptr, *pScale = nullptr;
     std::array<std::atomic<float>*, gl::NT> pArp {}, pSlide {};   // XL
-    std::atomic<float> *pFolj = nullptr, *pFoljTakt = nullptr, *pGlitch = nullptr, *pGlitchLage = nullptr;   // XL
+    std::atomic<float> *pProg = nullptr, *pProgBars = nullptr, *pGlitch = nullptr, *pGlitchLage = nullptr;   // XL
     std::atomic<float> *pSong = nullptr, *pForm = nullptr, *pEnergi = nullptr, *pVariation = nullptr, *pKanalPer = nullptr;   // XL
     void setParam (const juce::String& id, float value);
     void applyTrack (int t, const gl::TrackGen& g);
