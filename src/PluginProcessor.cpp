@@ -41,6 +41,15 @@ GlappProcessor::GlappProcessor()
     pEnergi = apvts.getRawParameterValue ("energi");
     pVariation = apvts.getRawParameterValue ("variation");
     pKanalPer = apvts.getRawParameterValue ("kanalper");
+    pFolj = apvts.getRawParameterValue ("folj");
+    pFoljTakt = apvts.getRawParameterValue ("foljtakt");
+    pGlitch = apvts.getRawParameterValue ("glitch");
+    pGlitchLage = apvts.getRawParameterValue ("glitchlage");
+    for (int t = 0; t < NT; ++t)
+    {
+        pArp[(size_t) t] = apvts.getRawParameterValue (tid (t, "arp"));
+        pSlide[(size_t) t] = apvts.getRawParameterValue (tid (t, "slide"));
+    }
 #endif
     startTimerHz (5);
 
@@ -107,6 +116,8 @@ void GlappProcessor::readConfig (Engine& e) const
         c.eventBars = juce::roundToInt (r.p[KHandTakt]->load());
         c.chord = juce::roundToInt (r.p[KAckord]->load());
         c.inKey = r.p[KITon]->load() > 0.5f;
+        c.arp = pArp[(size_t) t] != nullptr ? juce::roundToInt (pArp[(size_t) t]->load()) : 0;
+        c.slide = pSlide[(size_t) t] != nullptr ? pSlide[(size_t) t]->load() : 0.0f;
     }
     e.g.slap = pSlap->load();
     e.g.human = pHuman->load();
@@ -126,6 +137,10 @@ void GlappProcessor::readConfig (Engine& e) const
         e.song.energy = pEnergi->load();
         e.song.variation = pVariation->load();
         e.g.chanPerTrack = pKanalPer->load() > 0.5f;
+        e.g.prog = juce::roundToInt (pFolj->load());
+        e.g.progBars = juce::roundToInt (pFoljTakt->load());
+        e.g.glitch = pGlitch->load();
+        e.g.glitchMode = juce::roundToInt (pGlitchLage->load());
     }
     e.pat = &pattern;
 }
@@ -370,9 +385,22 @@ void GlappProcessor::riffLane (int t)
     readConfig (cur);
     const int style = juce::roundToInt (apvts.getRawParameterValue ("stil")->load());
     Rng r ((uint64_t) juce::Random::getSystemRandom().nextInt64());
-    applyTrack (t, riffTrack (roleOf (t), style, r, cur.tr[(size_t) t], cur.g.scale));
+    applyRiff (t, style, r, cur);
     setParam (tid (t, "iton"), 1.0f);
     currentPreset.store (-1);
+}
+
+// GLAPP: vanliga riff. GLAPP XL: längre riff med svar, slide och ibland arpeggio.
+void GlappProcessor::applyRiff (int t, int style, Rng& r, const Engine& cur)
+{
+#if GLAPP_XL
+    const auto g = riffTrackXL (roleOf (t), style, r, cur.tr[(size_t) t], cur.g.scale);
+    applyTrack (t, g);
+    setParam (tid (t, "arp"), (float) g.cfg.arp);
+    setParam (tid (t, "slide"), g.cfg.slide);
+#else
+    applyTrack (t, riffTrack (roleOf (t), style, r, cur.tr[(size_t) t], cur.g.scale));
+#endif
 }
 
 void GlappProcessor::riffAll()
@@ -386,7 +414,7 @@ void GlappProcessor::riffAll()
     {
         if (apvts.getRawParameterValue (tid (t, "frys"))->load() > 0.5f) continue;
         if (! (roleOf (t) == RBas || roleOf (t) == RAckord || cur.tr[(size_t) t].inKey)) continue;
-        applyTrack (t, riffTrack (roleOf (t), style, r, cur.tr[(size_t) t], cur.g.scale));
+        applyRiff (t, style, r, cur);
     }
     currentPreset.store (-1);
 }

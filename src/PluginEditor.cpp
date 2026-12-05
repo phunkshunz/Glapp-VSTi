@@ -446,6 +446,17 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     bankA.setTooltip (U ("Visa spår 1–8 (grunden)."));
     bankB.setTooltip (U ("Visa spår 9–16 (XL-lagren: öppen hat, clap, perk 3, perk 4, tom, klick 2, lead, stab)."));
     for (auto* c : std::initializer_list<juce::Component*> { &songBtn, &formBox, &energi, &variation, &kanalPer, &bankA, &bankB }) addAndMakeVisible (*c);
+
+    foljBox.attach (s, "folj");
+    foljBox.setTooltip (U ("Ackordföljd för alla spår I TONART (BAS, ACKORD, LEAD, STAB och de du slår på). Mörka mollföljder i skalsteg, så att inget kan låta fel."));
+    foljTakt.attach (s, "foljtakt");
+    foljTakt.setTooltip (U ("Hur många takter varje ackord ligger."));
+    glitchKnob.attach (s, "glitch", "GLITCH");
+    glitchKnob.slider.setTooltip (U ("Hur ofta stöket slår till. Det hamnar bara på sista slaget i frasen: sällan efter 4 takter, ofta efter 8 och nästan alltid efter 16. Med låtmotorn alltid i slutet av breaket."));
+    glitchLage.attach (s, "glitchlage");
+    glitchLage.setTooltip (U ("Vilket stök. BLANDAT väljer själv varje gång. STUTTER hackar slaget i 64-delar, ROLL rullar hatten, BAKLÄNGES växer från svagt till starkt, FILL är en trumfill, HÅL tystar allt utom kicken och NEDVÄXLING drar ner melodierna."));
+    glitchKnob.setAccent (sodium);
+    for (auto* c : std::initializer_list<juce::Component*> { &foljBox, &foljTakt, &arpBox, &slideKnob, &glitchKnob, &glitchLage }) addAndMakeVisible (*c);
 #endif
 
     addChildComponent (about);
@@ -481,6 +492,13 @@ void GlappPanel::selectLane (int t)
     chans.attach (s, tid (t, "chans"), "CHANS");
     gate.attach (s, tid (t, "gate"), U ("NOTLÄNGD"));
     iton.attach (s, tid (t, "iton"));
+#if GLAPP_XL
+    arpBox.attach (s, tid (t, "arp"));
+    arpBox.setTooltip (U ("Arpeggio: ackordets toner en i taget i stället för alla samtidigt. Sätt ett ACKORD på spåret först."));
+    slideKnob.attach (s, tid (t, "slide"), "SLIDE");
+    slideKnob.slider.setTooltip (U ("Chans att noten glider in i nästa: noten hänger kvar över nästa slag. SYRA, GRUND och andra 303-maskiner glider då, precis som en acidbas."));
+    slideKnob.setAccent (ArmColours::lane (t));
+#endif
     takt.setTooltip (U ("Stegets längd. Trioler (T) skaver mot raka spår."));
     orbit.setTooltip (U ("Rörelse över tid. STEG +/− vrider mönstret ett steg, GLID låter släppet andas fram och tillbaka."));
     orbTakt.setTooltip (U ("Hur ofta orbit flyttar, i takter."));
@@ -562,6 +580,12 @@ void GlappPanel::paint (juce::Graphics& g)
     label (g, { ilMode.getX(), ilMode.getY() - 13, 140, 12 }, U ("INTERLOCK LÄGE"));
 #if GLAPP_XL
     paintTimeline (g);
+    g.setColour (mh::Form::hair());
+    g.fillRect (riffArea.withHeight (1));
+    label (g, { foljBox.getX(), foljBox.getY() - 12, 120, 11 }, U ("FÖLJD"));
+    label (g, { foljTakt.getX(), foljTakt.getY() - 12, 80, 11 }, U ("TAKTER"));
+    label (g, { arpBox.getX(), arpBox.getY() - 12, 140, 11 }, "ARP  ·  " + U (trackName (selected)));
+    label (g, { glitchLage.getX(), glitchLage.getY() - 12, 120, 11 }, U ("GLITCH LÄGE"));
 #endif
 }
 
@@ -738,6 +762,26 @@ void GlappPanel::resized()
 
     // spåren
     r.removeFromRight (10);
+#if GLAPP_XL
+    riffArea = r.removeFromBottom (44);
+    {
+        auto a = riffArea.withTrimmedTop (16);
+        auto row = [] (juce::Rectangle<int>& x, int w) { return x.removeFromLeft (w).withHeight (22); };
+        foljBox.setBounds (row (a, 124));
+        a.removeFromLeft (6);
+        foljTakt.setBounds (row (a, 58));
+        a.removeFromLeft (24);
+        arpBox.setBounds (row (a, 100));
+        a.removeFromLeft (6);
+        slideKnob.setBounds (riffArea.getX() + (a.getX() - riffArea.getX()), riffArea.getY() + 2, 48, 40);
+        a.removeFromLeft (48);
+        a.removeFromLeft (24);
+        glitchKnob.setBounds (a.getX(), riffArea.getY() + 2, 48, 40);
+        a.removeFromLeft (54);
+        glitchLage.setBounds (row (a, 118));
+    }
+    r.removeFromBottom (4);
+#endif
     laneArea = r;
 #if GLAPP_XL
     const int h = r.getHeight() / 8;

@@ -58,6 +58,11 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "handtakt"), 1 }, pre + U ("HÄNDELSE TAKT"), toSA (barsNames()), 3));
         L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "ackord"), 1 }, pre + "ACKORD", toSA (chordNames()), 0));
         L.add (std::make_unique<AudioParameterBool> (ParameterID { tid (t, "iton"), 1 }, pre + "I TONART", roleOf (t) == RBas || roleOf (t) == RAckord));
+#if GLAPP_XL
+        L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "arp"), 1 }, pre + "ARP", toSA (arpNames()), 0));
+        L.add (std::make_unique<AudioParameterFloat> (ParameterID { tid (t, "slide"), 1 }, pre + "SLIDE", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
+                                                      AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
+#endif
     }
     // TONART och SKALA: NOT + FRI = som förut
     L.add (std::make_unique<AudioParameterChoice> (ParameterID { "tonart", 1 }, "TONART", toSA (keyNames()), 0));
@@ -100,6 +105,11 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     L.add (std::make_unique<AudioParameterFloat> (ParameterID { "variation", 1 }, "VARIATION", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.5f,
                                                   AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
     L.add (std::make_unique<AudioParameterBool> (ParameterID { "kanalper", 1 }, U ("KANAL PER SPÅR"), false));
+    L.add (std::make_unique<AudioParameterChoice> (ParameterID { "folj", 1 }, U ("FÖLJD"), toSA (progNames()), 0));
+    L.add (std::make_unique<AudioParameterChoice> (ParameterID { "foljtakt", 1 }, U ("FÖLJD TAKTER"), toSA (barsNames()), 1));
+    L.add (std::make_unique<AudioParameterFloat> (ParameterID { "glitch", 1 }, "GLITCH", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.3f,
+                                                  AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
+    L.add (std::make_unique<AudioParameterChoice> (ParameterID { "glitchlage", 1 }, U ("GLITCH LÄGE"), toSA (glitchNames()), 0));
 #endif
     return L;
 }

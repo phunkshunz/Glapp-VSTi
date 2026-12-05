@@ -75,13 +75,13 @@ jobs:
           for b in "dist/GLAPP XL/GLAPP XL.vst3" "dist/GLAPP XL/GLAPP XL.component" "dist/GLAPP XL/GLAPP XL.app"; do
             codesign --force --deep --sign - "$b"
           done
-          cd dist && ditto -c -k --keepParent "GLAPP XL" GLAPP-XL-macOS.zip
+          cd dist && ditto -c -k --keepParent "GLAPP XL" GLAPP-XL-Mac-installera.zip
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
           name: GLAPP-XL-macOS
-          path: dist/GLAPP-XL-macOS.zip
+          path: dist/GLAPP-XL-Mac-installera.zip
 
   windows:
     needs: manual
@@ -108,13 +108,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/GLAPP XL" | Out-Null
           Copy-Item -Recurse "build/Glapp_artefacts/Release/VST3/GLAPP XL.vst3" "dist/GLAPP XL/"
           Copy-Item "dist/GLAPP/*.pdf" "dist/GLAPP XL/" -ErrorAction SilentlyContinue
-          Compress-Archive -Path "dist/GLAPP XL" -DestinationPath "dist/GLAPP-XL-Windows.zip"
+          Compress-Archive -Path "dist/GLAPP XL" -DestinationPath "dist/GLAPP-XL-Windows-installera.zip"
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
           name: GLAPP-XL-Windows
-          path: dist/GLAPP-XL-Windows.zip
+          path: dist/GLAPP-XL-Windows-installera.zip
 
   linux:
     needs: manual
@@ -145,10 +145,10 @@ jobs:
           cp -R build/Glapp_artefacts/Release/VST3/*.vst3 "dist/GLAPP XL/"
           cp -R build/Glapp_artefacts/Release/LV2/*.lv2 "dist/GLAPP XL/"
           cp dist/GLAPP/*.pdf "dist/GLAPP XL/" 2>/dev/null || true
-          cd dist && zip -r -y GLAPP-XL-Linux.zip "GLAPP XL"
+          cd dist && zip -r -y GLAPP-XL-Linux-installera.zip "GLAPP XL"
 
       - name: Ladda upp
         uses: actions/upload-artifact@v4
         with:
           name: GLAPP-XL-Linux
-          path: dist/GLAPP-XL-Linux.zip
+          path: dist/GLAPP-XL-Linux-installera.zip

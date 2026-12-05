@@ -18,7 +18,7 @@ namespace gl
 {
 constexpr int NT = GLAPP_XL ? 16 : 8;   // antal spår
 constexpr int NROLES = 8;               // antal roller (tärningens regler)
-constexpr int MAXS = 32;   // max steg per spår
+constexpr int MAXS = GLAPP_XL ? 64 : 32;   // max steg per spår (XL: längre riff)
 
 // Spårens roller. Rollen styr tärningens regler och interlock (KICK är ankaret).
 enum Role { RKick, RRim, RHat, RPerk1, RPerk2, RKlick, RBas, RAckord };
@@ -140,6 +140,25 @@ inline int keyedNote (int base, int pitch, int interval, int key, int scale, boo
     return root + snapToScale (pitch + interval, scale);
 }
 
+// ---------------------------------------------------------------- GLAPP XL: riff och stök
+// ARP: ackordets toner en i taget i stället för alla samtidigt.
+enum Arp { AAv, AUpp, ANer, AUppNer, ASlump };
+inline const std::vector<std::string>& arpNames() { static const std::vector<std::string> v { "AV", "UPP", "NER", "UPP/NER", "SLUMP" }; return v; }
+
+// FÖLJD: ackordföljd i skalsteg. Spår I TONART flyttas med, en ackordbyte per FÖLJD TAKT.
+inline const std::vector<std::string>& progNames() { static const std::vector<std::string> v { "AV", "i VI VII i", "i iv v i", "i VII VI VII", "i III VII iv", "i v", "i II FRYG" }; return v; }
+inline int progDegree (int prog, int64_t chordIdx)
+{
+    static const int d[][4] = { { 0, 0, 0, 0 }, { 0, -2, -1, 0 }, { 0, 3, 4, 0 }, { 0, -1, -2, -1 }, { 0, 2, -1, 3 }, { 0, 4, 0, 4 }, { 0, 1, 0, 1 } };
+    const int p = (prog < 0 || prog > 6) ? 0 : prog;
+    const int i = (int) (((chordIdx % 4) + 4) % 4);
+    return d[p][i];
+}
+
+// GLITCH: stök på rätt ställen i frasen (sista slaget i 4-, 8- och 16-taktsfraser).
+enum Glitch { GBlandat, GStutter, GRoll, GBaklanges, GFill, GHal, GNedvaxling, NGLITCH };
+inline const std::vector<std::string>& glitchNames() { static const std::vector<std::string> v { "BLANDAT", "STUTTER", "ROLL", "BAKLÄNGES", "FILL", "HÅL", "NEDVÄXLING" }; return v; }
+
 enum IlMode { IlSpoke, IlFlytta, IlTyst };
 inline const std::vector<std::string>& ilNames() { static const std::vector<std::string> v { "SPOKE", "FLYTTA", "TYST" }; return v; }
 
@@ -231,6 +250,8 @@ struct TrackCfg
     int eventBars = 3;    // index i barsNames
     int chord = CEn;
     bool inKey = false;   // följer TONART och SKALA (BAS och ACKORD från start)
+    int arp = AAv;        // XL: arpeggio över ackordet
+    float slide = 0.0f;   // XL: chans att noten glider in i nästa (överlapp = 303-slide i SYRA/GRUND)
 };
 
 struct GlobalCfg
@@ -245,6 +266,10 @@ struct GlobalCfg
     int key = 0;          // 0 = NOT, 1..12 = C..B
     int scale = 0;        // 0 = FRI
     bool chanPerTrack = false;   // XL: spår 1-16 skickar på kanal 1-16
+    int prog = 0;         // XL: FÖLJD (0 = av)
+    int progBars = 1;     // XL: takter per ackord, index i barsNames
+    float glitch = 0.0f;  // XL: hur ofta stöket slår till, 0..1
+    int glitchMode = GBlandat;
 };
 
 // TOMRUM: hur gärna en roll tappar slag. Hat och klick går först, kicken aldrig.

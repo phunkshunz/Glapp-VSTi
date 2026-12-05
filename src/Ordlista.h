@@ -8,6 +8,15 @@ namespace sprak
 inline constexpr Par kOrdlista[] =
 {
     // GLAPP XL
+    { "FÖLJD", "PROGRESSION" }, { "FÖLJD TAKTER", "PROGRESSION BARS" }, { "TAKTER", "BARS" },
+    { "GLITCH LÄGE", "GLITCH MODE" }, { "BLANDAT", "MIXED" }, { "BAKLÄNGES", "REVERSE" }, { "HÅL", "HOLE" }, { "NEDVÄXLING", "DOWNSHIFT" },
+    { "UPP", "UP" }, { "NER", "DOWN" }, { "UPP/NER", "UP/DOWN" }, { "SLUMP", "RANDOM" },
+    { "Ackordföljd för alla spår I TONART (BAS, ACKORD, LEAD, STAB och de du slår på). Mörka mollföljder i skalsteg, så att inget kan låta fel.", "Chord progression for every track IN KEY (BASS, CHORD, LEAD, STAB and any you switch on). Dark minor progressions in scale steps, so nothing can sound wrong." },
+    { "Hur många takter varje ackord ligger.", "How many bars each chord lasts." },
+    { "Hur ofta stöket slår till. Det hamnar bara på sista slaget i frasen: sällan efter 4 takter, ofta efter 8 och nästan alltid efter 16. Med låtmotorn alltid i slutet av breaket.", "How often the mess hits. It only lands on the last beat of a phrase: rarely after 4 bars, often after 8 and almost always after 16. With the song engine, always at the end of the break." },
+    { "Vilket stök. BLANDAT väljer själv varje gång. STUTTER hackar slaget i 64-delar, ROLL rullar hatten, BAKLÄNGES växer från svagt till starkt, FILL är en trumfill, HÅL tystar allt utom kicken och NEDVÄXLING drar ner melodierna.", "Which mess. MIXED picks a new one each time. STUTTER chops the hit into 64ths, ROLL rolls the hat, REVERSE swells from soft to hard, FILL is a drum fill, HOLE silences everything but the kick and DOWNSHIFT pulls the melodies down." },
+    { "Arpeggio: ackordets toner en i taget i stället för alla samtidigt. Sätt ett ACKORD på spåret först.", "Arpeggio: the chord's notes one at a time instead of all at once. Set a CHORD on the track first." },
+    { "Chans att noten glider in i nästa: noten hänger kvar över nästa slag. SYRA, GRUND och andra 303-maskiner glider då, precis som en acidbas.", "Chance that a note slides into the next: it holds over the next hit. SYRA, GRUND and other 303 machines then glide, just like an acid bass." },
     { "LÅTMOTOR", "SONG ENGINE" },
     { "KANAL PER SPÅR", "CHANNEL PER TRACK" },
     { "SPÅR 1–8", "TRACKS 1–8" },

@@ -162,6 +162,81 @@ int main()
         CHECK (count (bars (e, 0, 8), 14) == count (bars (e, 40, 48), 14));
     }
 
+    // ---------------- RIFF XL och GLITCH
+    {
+        Pattern sp; Engine se; se.pat = &sp; se.bpm = 128.0; se.g.slap = 0.0f; se.g.human = 0.0f; se.g.interlock = false;
+        for (int t = 0; t < NT; ++t) { se.tr[(size_t) t].mute = true; se.tr[(size_t) t].role = roleOf (t); }
+        auto& c = se.tr[RAckord];
+        c.mute = false; c.length = 16; c.div = D16; c.chord = CMoll7; c.inKey = true; c.note = 48; c.gate = 0.5f;
+        for (int i = 0; i < 16; ++i) sp.set (RAckord, i, { 100, 0 });
+        se.g.key = 1; se.g.scale = 1;   // C moll
+        // utan ARP: fyra toner per steg; med ARP UPP: en, som går uppåt
+        CHECK (bars (se, 0, 1).size() == 64);
+        c.arp = AUpp;
+        const auto a = bars (se, 0, 1);
+        CHECK (a.size() == 16);
+        if (a.size() == 16) CHECK (a[1].note > a[0].note && a[2].note > a[1].note && a[4].note == a[0].note);
+        // FÖLJD: andra ackordet i "i VI VII i" ligger lägre (VI under roten)
+        se.g.prog = 1; se.g.progBars = 0;   // ett ackord per takt
+        const auto b0 = bars (se, 0, 1), b1 = bars (se, 1, 2);
+        CHECK (! b0.empty() && ! b1.empty() && b1[0].note < b0[0].note);
+        se.g.prog = 0; c.arp = AAv;
+        // SLIDE: noten hänger över nästa steg
+        c.chord = CEn; c.slide = 1.0f;
+        const auto sl = bars (se, 0, 1);
+        CHECK (! sl.empty() && sl[0].gatePpq > 0.25);
+        c.slide = 0.0f;
+
+        // GLITCH: takt 16 (index 15) får nästan alltid stök; HÅL tystar sista halva slaget utom kicken
+        se.tr[RKick].mute = false; se.tr[RKick].length = 4; se.tr[RKick].div = D4;
+        sp.set (RKick, 0, { 110, 0 });
+        se.g.glitch = 1.0f; se.g.glitchMode = GHal;
+        CHECK (se.glitchAt (15) == GHal);
+        int lateNonKick = 0, lateKick = 0;
+        for (auto& x : bars (se, 15, 16))
+            if (x.ppq >= 15 * 4.0 + 3.5) (x.track == RKick ? lateKick : lateNonKick)++;
+        CHECK (lateNonKick == 0);
+        // STUTTER: fler noter på sista slaget än utan
+        se.g.glitch = 0.0f;
+        const auto plain = bars (se, 15, 16);
+        se.g.glitch = 1.0f; se.g.glitchMode = GStutter;
+        const auto stut = bars (se, 15, 16);
+        CHECK (stut.size() > plain.size());
+        // ROLL på hatten även när mönstret är tomt
+        se.tr[RHat].mute = false; se.tr[RHat].length = 16; se.tr[RHat].div = D16; se.tr[RHat].note = 42;
+        se.g.glitchMode = GRoll;
+        int hats = 0; for (auto& x : bars (se, 15, 16)) hats += x.track == RHat;
+        CHECK (hats == 8);
+        std::printf ("GLITCH: stutter %zu -> %zu noter i takt 16, roll %d hattar på sista slaget\n", plain.size(), stut.size(), hats);
+    }
+    // riffTrackXL: ofta 64 steg, och svaret i slutet skiljer sig från början
+    {
+        int longs = 0;
+        for (int i = 0; i < 60; ++i)
+        {
+            Rng r ((uint64_t) i * 77 + 5);
+            TrackCfg cur; cur.note = 42;
+            auto g = riffTrackXL (RBas, SHammare, r, cur, 1);
+            CHECK (g.cfg.length <= MAXS);
+            CHECK (g.cfg.slide > 0.0f);
+            if (g.cfg.length == 64) ++longs;
+        }
+        CHECK (longs > 10);
+        std::printf ("RIFF XL: %d av 60 basriff blev 64 steg\n", longs);
+    }
+    // block och svep lika med allt på (glitch, följd, arp, slide)
+    {
+        applyPreset (SStok * PRESETS_PER_STYLE + 3, pat, e);
+        e.song.on = true; e.song.form = 0; e.g.glitch = 0.8f; e.g.glitchMode = GBlandat; e.g.prog = 3; e.g.progBars = 1;
+        e.tr[RAckord].arp = AUppNer; e.tr[RBas].slide = 0.4f; e.tr[14].inKey = true;
+        std::vector<NoteEv> all, chunked;
+        e.collect (0.0, 128.0 * 4.0, all);
+        const double pps = 128.0 / 60.0 / 48000.0;
+        for (double pos = 0.0; pos < 512.0;) { const double end = std::min (512.0, pos + 441 * pps); e.collect (pos, end, chunked); pos = end; }
+        CHECK (all.size() == chunked.size());
+        for (auto& ev : all) CHECK (ev.vel >= 1 && ev.vel <= 127 && ev.note >= 0 && ev.note <= 127);
+    }
+
     // Spårnamnen är unika
     std::set<std::string> names;
     for (int t = 0; t < NT; ++t) names.insert (trackName (t));

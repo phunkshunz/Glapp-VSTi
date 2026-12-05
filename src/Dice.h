@@ -668,6 +668,55 @@ inline TrackGen riffTrack (int role, int style, Rng& r, const TrackCfg& cur, int
     return g;
 }
 
+
+// GLAPP XL: längre riff (upp till 64 steg) med fråga och svar, slide på basgångar och
+// melodier, och ibland arpeggio på ACKORD (ackordets toner rullar en i taget).
+inline TrackGen riffTrackXL (int role, int style, Rng& r, const TrackCfg& cur, int scale)
+{
+    auto g = riffTrack (role, style, r, cur, scale);
+    auto& c = g.cfg;
+    const bool hard = isHard (style);
+    const int sc = scale <= 0 ? 1 : scale;
+    c.arp = AAv;
+    c.slide = 0.0f;
+    if (role == RAckord)
+    {
+        if (r.chance (0.5))
+        {
+            // arpeggio: stötarna blir ett rullande flöde i 16-delar, roten följer stötarna
+            c.arp = r.pick ({ (int) AUpp, (int) AUpp, (int) AUppNer, (int) ASlump });
+            int root = 0;
+            for (int i = 0; i < c.length; ++i) if (g.steps[(size_t) i].vel > 0) { root = g.steps[(size_t) i].pitch; break; }
+            const int density = hard ? 1 : r.pick ({ 1, 2 });
+            for (int i = 0; i < c.length && i < MAXS; ++i)
+            {
+                if (g.steps[(size_t) i].vel > 0) root = g.steps[(size_t) i].pitch;
+                const bool on = (i % density) == 0 && ! (r.chance (hard ? 0.08 : 0.2));
+                g.steps[(size_t) i] = on ? Step { (i % 4) == 0 ? r.range (96, 112) : r.range (64, 86), root } : Step {};
+            }
+            c.gate = r.rangef (0.35f, 0.6f);
+        }
+        return g;
+    }
+    // basgång / melodi: ofta dubbelt så långt, andra halvan svarar
+    if (MAXS >= 64 && c.length == 32 && r.chance (0.7))
+    {
+        c.length = 64;
+        for (int i = 0; i < 32; ++i) g.steps[(size_t) (32 + i)] = g.steps[(size_t) i];
+        // svaret: de sista åtta stegen får nya toner, ibland en oktav upp i hårda stilar
+        const int deg = r.pick ({ 2, 3, 4, -1, -2 });
+        const int jump = hard && r.chance (0.4) ? 12 : 0;
+        for (int i = 56; i < 64; ++i)
+        {
+            auto& st = g.steps[(size_t) i];
+            if (st.vel > 0) st.pitch = std::clamp (st.pitch + degreeToSemis (deg, sc) + ((i % 4) == 2 ? jump : 0), -24, 24);
+            else if ((i % 4) == 3 && r.chance (0.35)) st = { r.range (70, 90), std::clamp (degreeToSemis (deg, sc), -24, 24) };
+        }
+    }
+    c.slide = hard ? r.rangef (0.15f, 0.35f) : r.rangef (0.05f, 0.2f);
+    return g;
+}
+
 constexpr int PRESETS_PER_STYLE = 50;
 constexpr int NUM_PRESETS = NSTYLES * PRESETS_PER_STYLE;
 inline int presetStyle (int i) { return std::clamp (i / PRESETS_PER_STYLE, 0, NSTYLES - 1); }

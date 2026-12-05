@@ -70,7 +70,10 @@ private:
     ParamCombo formBox;
     MiniKnob energi, variation;
     juce::TextButton bankA { juce::String::fromUTF8 ("SPÅR 1–8") }, bankB { juce::String::fromUTF8 ("SPÅR 9–16") };
-    juce::Rectangle<int> songArea, timeArea;
+    juce::Rectangle<int> songArea, timeArea, riffArea;
+    // RIFF & STÖK: ackordföljd, arpeggio och slide på valt spår, glitch
+    ParamCombo foljBox, foljTakt, arpBox, glitchLage;
+    MiniKnob slideKnob, glitchKnob;
     int bank = 0;
     void setBank (int b);
     void paintTimeline (juce::Graphics&);
@@ -78,7 +81,7 @@ private:
     bool viewPlaying = false;
 #endif
 #if GLAPP_XL
-    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 1.0" };
+    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 1.1" };
 #else
     AboutOverlay about { "GLAPP", utf8 ("MIDI-maskin för mikrosläp och fasdrift") + " · v2.1" };
 #endif

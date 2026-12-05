@@ -343,6 +343,58 @@ public:
         return 3.0 * (ph <= 4 ? ph : 8 - ph);   // 0, 3, 6, 9, 12, 9, 6, 3 ms ...
     }
 
+    // ------------------------------------------------------------ FÖLJD och GLITCH (GLAPP XL)
+    // FÖLJD: hur många halvtoner spår I TONART flyttas i den här takten.
+    int progShift (int64_t bar) const
+    {
+        if (g.prog <= 0) return 0;
+        const int64_t idx = floorDiv (bar, barsValue (g.progBars));
+        return degreeToSemis (progDegree (g.prog, idx), g.scale <= 0 ? 1 : g.scale);
+    }
+
+    // Spelar spåret alls i den här takten (inte tystat, och med i låten)?
+    bool playsAt (int t, int64_t bar) const
+    {
+        if (tr[(size_t) t].mute) return false;
+        return ! song.on || songActive (t, bar);
+    }
+
+    // GLITCH: vilket stök (om något) som slår till på sista slaget i den här takten.
+    // Bara på frasgränser: sista takten i 4 (sällan), 8 (ofta) och 16 (nästan alltid).
+    // Med låtmotorn: alltid i slutet av breaket, aldrig i lyftets sista takt (där rullen bor).
+    int glitchAt (int64_t bar) const
+    {
+        if (g.glitch <= 0.001f) return -1;
+        const double gv = (double) g.glitch;
+        double p = 0.0;
+        if (mod (bar, 16) == 15) p = std::min (1.0, gv * 1.2);
+        else if (mod (bar, 8) == 7) p = gv * 0.7;
+        else if (mod (bar, 4) == 3) p = gv * 0.35;
+        if (song.on)
+        {
+            const auto sp = songPos (bar);
+            const bool last = sp.barInDel == sp.delBars - 1;
+            if (sp.fas == FLyft && last) return -1;
+            if (sp.fas == FBreak && last) p = std::max (p, std::min (1.0, gv * 1.5));
+            if (sp.fas == FIntro || sp.fas == FUtro) p *= 0.5;
+        }
+        if (p <= 0.0 || hash01 (g.seed, 97, bar, 30) >= p) return -1;
+        if (g.glitchMode > GBlandat && g.glitchMode < NGLITCH) return g.glitchMode;
+        return clampv (1 + (int) (hash01 (g.seed, 97, bar, 31) * 6.0), 1, NGLITCH - 1);
+    }
+    // ROLL: hatten (första hat-spåret som spelar). FILL: TOM (XL) eller PERK 1.
+    int glitchRollTrack (int64_t bar) const
+    {
+        for (int t = 0; t < NT; ++t) if (tr[(size_t) t].role == RHat && playsAt (t, bar)) return t;
+        return -1;
+    }
+    int fillTrack (int64_t bar) const
+    {
+        constexpr int tom = NT > 12 ? 12 : 3;
+        if (playsAt (tom, bar)) return tom;
+        return playsAt (RPerk1, bar) ? (int) RPerk1 : -1;
+    }
+
     // Alla noter som steg n på spår t ger upphov till.
     void stepEvents (int t, int64_t n, std::vector<NoteEv>& out) const
     {
@@ -361,6 +413,41 @@ public:
             for (int r = 0; r < rollReps; ++r)
                 out.push_back ({ nom + (double) r * step * 0.5, t, note, ch, std::max (1, (int) std::lround ((double) rv * (double) c.level * (r ? 0.8 : 1.0))), std::min (step * 0.4, 0.1) });
             return;
+        }
+        // GLITCH: stöket på sista slaget i frasen
+        int glz = 0;
+        double beatPos = 0.0;   // 0..1 genom sista slaget
+        {
+            const auto& c = tr[(size_t) t];
+            const double step = divPpq (c.div);
+            const double nom = (double) n * step;
+            const int64_t bar = barOf (nom);
+            const int gk = glitchAt (bar);
+            const double beatStart = (double) bar * barPpq + barPpq - 1.0;
+            if (gk > 0 && nom + step > beatStart + 1e-9 && nom < beatStart + 1.0 - 1e-9)
+            {
+                beatPos = clampv (nom - beatStart, 0.0, 1.0);
+                if (inLastBeat (nom)) glz = gk;
+                // HÅL: allt utom kicken tystnar sista halva slaget
+                if (gk == GHal && c.role != RKick && nom >= beatStart + 0.5 - 1e-9) return;
+                // ROLL och FILL spelar själva, oavsett mönster
+                const bool gen = (gk == GRoll && t == glitchRollTrack (bar)) || (gk == GFill && t == fillTrack (bar));
+                if (gen)
+                {
+                    const double res = gk == GRoll ? 0.125 : 0.25;
+                    const int ch = g.chanPerTrack ? t + 1 : clampv (c.channel, 1, 16);
+                    for (double q = std::max (beatStart, std::ceil ((nom - 1e-9) / res) * res); q < nom + step - 1e-9; q += res)
+                    {
+                        const double f = clampv (q - beatStart, 0.0, 1.0);
+                        const int v0 = gk == GRoll ? (int) (50.0 + 72.0 * f) : (int) (84.0 + 40.0 * f);
+                        // fillen går nedåt i tonart på melodiska spår; trumspår behåller sin not (annars byter BETONG pad)
+                        const int pit = (gk == GFill && c.inKey) ? -degreeToSemis ((int) (f * 4.0), g.scale <= 0 ? 1 : g.scale) : 0;
+                        const int note = clampv (keyedNote (c.note, pit, 0, g.key, g.scale, c.inKey), 0, 127);
+                        out.push_back ({ q, t, note, ch, clampv ((int) std::lround ((double) v0 * (double) c.level), 1, 127), std::min (res * 0.6, 0.1) });
+                    }
+                    return;
+                }
+            }
         }
         if (! baseHit (t, n, st)) return;
         const auto& c = tr[(size_t) t];
@@ -394,10 +481,33 @@ public:
         }
         vel = clampv (vel, 1, 127);
 
-        const double gate = std::max (0.01, (double) c.gate * step);
+        double gate = std::max (0.01, (double) c.gate * step);
+        // SLIDE: noten hänger kvar in i nästa (överlapp). SYRA, GRUND och 303-kloner glider då.
+        if (c.slide > 0.001f && hash01 (g.seed, t, n, 21) < (double) c.slide) gate = step * 1.15;
         const bool studs = evBeat && c.event == EStuds;
-        const int reps = (evBeat && c.event == ERatchet) ? 3 : (studs ? studsCount() : 1);
+        const bool stutter = glz == GStutter, bakl = glz == GBaklanges;
+        int reps = (evBeat && c.event == ERatchet) ? 3 : (studs ? studsCount() : 1);
+        if (stutter && c.role != RKick) reps = clampv ((int) std::lround (step / 0.0625), 2, 8);
+        if (bakl && c.role != RKick) reps = 3;
+        // FÖLJD flyttar spår i tonart; NEDVÄXLING drar ner dem stegvis genom sista slaget
+        int pitch = st.pitch + (c.inKey ? progShift (bar) : 0);
+        if (glz == GNedvaxling && c.inKey) pitch -= 1 + (int) (beatPos * 4.0);
         const auto iv = chordIntervals (c.chord);
+        const int ch = g.chanPerTrack ? t + 1 : clampv (c.channel, 1, 16);
+        // ARP: en ackordton per steg i stället för alla på en gång
+        int arpPick = -1;
+        if (c.arp != AAv && iv.n > 1)
+        {
+            const int N = iv.n;
+            const int64_t k = n < 0 ? -n : n;
+            switch (c.arp)
+            {
+                case AUpp:    arpPick = (int) (k % N); break;
+                case ANer:    arpPick = N - 1 - (int) (k % N); break;
+                case AUppNer: { const int per = 2 * N - 2; const int ph = (int) (k % per); arpPick = ph < N ? ph : per - ph; break; }
+                default:      arpPick = clampv ((int) (hash01 (g.seed, t, n, 22) * N), 0, N - 1); break;
+            }
+        }
         for (int r = 0; r < reps; ++r)
         {
             double p, gg;
@@ -408,14 +518,32 @@ public:
                 v = std::max (1, (int) std::lround ((double) vel * studsVel (r)));
                 gg = std::min (gate, step * 0.2);
             }
+            else if (stutter && c.role != RKick)
+            {
+                // STUTTER: samma slag hackas i 64-delar, lite svagare för varje
+                p = nom + off + (double) r * 0.0625;
+                v = std::max (1, (int) std::lround ((double) vel * (1.0 - 0.09 * r)));
+                gg = 0.045;
+            }
+            else if (bakl && c.role != RKick)
+            {
+                // BAKLÄNGES: ratchet som växer, svagt till starkt, som ett baklängesspelat slag
+                static const double bv[] = { 0.35, 0.65, 1.0 };
+                p = nom + off + (double) r * step / 3.0;
+                v = std::max (1, (int) std::lround ((double) vel * bv[r]));
+                gg = std::min (gate, step / 3.0 * 0.8);
+            }
             else
             {
                 p = nom + off + (double) r * step / 3.0;
                 v = r == 0 ? vel : std::max (1, (int) ((double) vel * (r == 1 ? 0.7 : 0.5)));
                 gg = reps > 1 ? std::min (gate, step / 3.0 * 0.8) : gate;
             }
-            for (int i : iv)
-                out.push_back ({ p, t, clampv (keyedNote (c.note, st.pitch, i, g.key, g.scale, c.inKey), 0, 127), g.chanPerTrack ? t + 1 : clampv (c.channel, 1, 16), v, gg });
+            for (int k = 0; k < iv.n; ++k)
+            {
+                if (arpPick >= 0 && k != arpPick) continue;
+                out.push_back ({ p, t, clampv (keyedNote (c.note, pitch, iv.v[k], g.key, g.scale, c.inKey), 0, 127), ch, v, gg });
+            }
         }
     }
 
