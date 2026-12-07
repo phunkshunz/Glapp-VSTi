@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GLAPP XL – User Manual</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=block">
+<link rel="stylesheet" href="manual.css">
+<style>@page { @bottom-left { content: "GLAPP XL · USER MANUAL"; } }</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="stripe"></div>
+  <div class="kicker">MASKINHALLEN · USER MANUAL · GLAPP XL 1.1 · BUNDLE ONLY</div>
+  <h1>GLAPP XL</h1>
+  <div class="what">16 TRACKS · OWN SONG ENGINE · RIFFS · GLITCH</div>
+  <p class="tag">GLAPP XL is GLAPP with the whole track in it. Sixteen lanes, a song engine that builds intro, drop, break and lift by itself, riffs that answer themselves, and mess on the last beat of every phrase. It still makes no sound of its own. It drives your machines.</p>
+  <div class="foot">
+    <div>VST3 · AU · STANDALONE<br>MACOS · WINDOWS · LINUX</div>
+    <b>MASKIN<span>HALLEN</span></b>
+  </div>
+</section>
+
+<h2 class="page">Contents</h2>
+<ol class="toc">
+  <li><span>01</span>What XL adds</li>
+  <li><span>02</span>Install and unlock</li>
+  <li><span>03</span>Your first minute</li>
+  <li><span>04</span>The song engine</li>
+  <li><span>05</span>Sixteen tracks and one channel each</li>
+  <li><span>06</span>Riff and mess: progression, arp, slide, glitch</li>
+  <li><span>07</span>Presets</li>
+  <li><span>08</span>Troubleshooting</li>
+</ol>
+<p>Everything from the GLAPP manual still applies: lanes, DRAG, INERTIA, ORBIT, events, TOMRUM, INTERLOCK and the dice work exactly the same. This manual only covers what is new in XL.</p>
+
+<h2><span class="n">01</span>What XL adds</h2>
+<p class="lead">The free GLAPP makes a groove. GLAPP XL makes a track.</p>
+<ul>
+  <li><strong>16 tracks</strong> instead of 8: open hat, clap, perc 3, perc 4, tom, click 2, lead and stab on top of the original eight.</li>
+  <li><strong>SONG ENGINE</strong> (LÅTMOTOR): intro, build, drop, break, lift with a snare roll, and outro. Tracks come in and drop out on 4-bar boundaries only.</li>
+  <li><strong>CHANNEL PER TRACK</strong>: tracks 1–16 on MIDI channels 1–16, so one GLAPP XL can drive several machines.</li>
+  <li><strong>Longer riffs</strong>: up to 64 steps, where the last bars answer the first.</li>
+  <li><strong>PROGRESSION</strong> (FÖLJD): dark minor chord progressions for every track in key.</li>
+  <li><strong>ARP</strong> and <strong>SLIDE</strong> per track. Slide makes SYRA, GRUND and other 303 machines glide.</li>
+  <li><strong>GLITCH</strong>: stutter, roll, reverse, fill, hole and downshift, placed on the last beat of a phrase.</li>
+  <li><strong>550 XL presets</strong> that set the song form, the mess and the riffs for each style.</li>
+</ul>
+<p>The free GLAPP stays free and installs next to XL. They never touch each other.</p>
+
+<h2 class="page"><span class="n">02</span>Install and unlock</h2>
+<ol>
+  <li><strong>Mac:</strong> unzip the download, open Terminal and run <code>bash installera-xl.command</code> from the unzipped folder. It copies the VST3 and AU and removes the macOS block on unsigned plugins.</li>
+  <li><strong>Windows:</strong> copy <code>GLAPP XL.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>.</li>
+  <li><strong>Linux:</strong> copy <code>GLAPP XL.vst3</code> to <code>~/.vst3</code> and the LV2 to <code>~/.lv2</code>.</li>
+  <li>Restart your DAW completely. GLAPP XL shows up among the instruments.</li>
+</ol>
+<div class="box">
+  <b class="h">Unlocking</b>
+  <p>GLAPP XL is part of the MASKINHALLEN bundle. Your <strong>bundle key</strong> unlocks it. If you have already pasted the bundle key into any MASKINHALLEN machine on this computer, XL is unlocked the moment you open it. Otherwise paste the key in the box that appears and press UNLOCK. Until it is unlocked, GLAPP XL sends no notes.</p>
+</div>
+
+<h2 class="page"><span class="n">03</span>Your first minute</h2>
+<ol>
+  <li>Put GLAPP XL on an instrument track. Load BETONG (or any drum machine) on the next track and route GLAPP XL's MIDI to it. In Bitwig: put a Note Receiver on the BETONG track and pick GLAPP XL as the source.</li>
+  <li>Pick a preset. SONG ENGINE switches on by itself.</li>
+  <li>Start the DAW <strong>from bar 1</strong> and let it run. You hear the intro, then the build, the drop, the break, the lift with the roll and the next drop.</li>
+  <li>Turn <strong>ENERGY</strong> up for a fuller drop, <strong>GLITCH</strong> up for more mess.</li>
+</ol>
+<p>Want to hear only the groove, like the free GLAPP? Switch SONG ENGINE off. All sixteen tracks then play all the time.</p>
+
+<h2 class="page"><span class="n">04</span>The song engine</h2>
+<p class="lead">The song engine reads the bar number from your DAW, so jumping, looping and exporting always give the same song.</p>
+<table>
+  <thead><tr><th>Part</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td><span class="k">INTRO</span></td><td>Kick and hat first, the groove (rim, click) joins halfway. No colour tracks.</td></tr>
+    <tr><td><span class="k">BYGG</span> build</td><td>Layer by layer: groove, then bass, then colour, then the XL layers.</td></tr>
+    <tr><td><span class="k">DROPP</span> drop</td><td>Everything in. ENERGY decides how many layers. VARIATION swaps one layer every 8 bars.</td></tr>
+    <tr><td><span class="k">BREAK</span></td><td>Kick and bass out. Hats thin out, chords, stab and lead stay.</td></tr>
+    <tr><td><span class="k">LYFT</span> lift</td><td>The clap rolls tighter: quarters, eighths, sixteenths and 32nds in the last bar. The last bar has no kick or bass, so the drop hits.</td></tr>
+    <tr><td><span class="k">UTRO</span> outro</td><td>The groove leaves, kick and hat play out.</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Form</th><th>Length</th><th>Use it for</th></tr></thead>
+  <tbody>
+    <tr><td><span class="k">KLUBB 128</span></td><td>128 bars</td><td>A full club track with two drops.</td></tr>
+    <tr><td><span class="k">KORT 64</span></td><td>64 bars</td><td>A quick sketch.</td></tr>
+    <tr><td><span class="k">HYPNOS 96</span></td><td>96 bars</td><td>Long build, long drop, minimal style.</td></tr>
+    <tr><td><span class="k">MARATON</span></td><td>endless</td><td>Rolls forever without intro or outro. Every loop picks new layers.</td></tr>
+  </tbody>
+</table>
+<p>The timeline in the strip shows the parts of the form, where you are now and which loop you are on.</p>
+
+<h2 class="page"><span class="n">05</span>Sixteen tracks and one channel each</h2>
+<p>Press <strong>TRACKS 1–8</strong> or <strong>TRACKS 9–16</strong> to switch which eight lanes you see. Tracks 9–16 follow the rules of a related role: the open hat behaves like a hat, the clap like the rim, the lead like the bass, the stab like the chord. Their default notes are 44–51, which are BETONG's pads 9–16.</p>
+<p><strong>CHANNEL PER TRACK</strong> (KANAL PER SPÅR) sends track 1 on channel 1, track 2 on channel 2 and so on. Put one Note Receiver per machine in your DAW and pick the channel it should listen to: drums from tracks 1–6 to BETONG, the bass on channel 7 to GRUND, the lead on channel 15 to SYRA.</p>
+
+<h2 class="page"><span class="n">06</span>Riff and mess</h2>
+<p>The <strong>RIFF &amp; STÖK</strong> strip under the lanes.</p>
+<table>
+  <thead><tr><th>Control</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><span class="k">FÖLJD</span> progression</td><td>A chord progression for every track that is IN KEY. Dark minor progressions in scale steps, so nothing can sound wrong. <span class="k">TAKTER</span> sets how many bars each chord lasts.</td></tr>
+    <tr><td><span class="k">ARP</span></td><td>For the selected track: the chord's notes one at a time (UP, DOWN, UP/DOWN, RANDOM). Set a CHORD on the track first.</td></tr>
+    <tr><td><span class="k">SLIDE</span></td><td>For the selected track: the chance that a note holds into the next one. 303-style machines glide when notes overlap.</td></tr>
+    <tr><td><span class="k">GLITCH</span></td><td>How often the mess hits. Only on the last beat of a phrase: rarely after 4 bars, often after 8, almost always after 16, and always at the end of a break.</td></tr>
+    <tr><td><span class="k">GLITCH LÄGE</span> mode</td><td>MIXED picks a new one each time. STUTTER chops the hit into 64ths. ROLL rolls the hat. REVERSE swells from soft to hard. FILL is a drum fill. HOLE silences everything but the kick. DOWNSHIFT pulls the melodies down.</td></tr>
+  </tbody>
+</table>
+<p>The <strong>RIFF</strong> button in the workshop makes XL riffs: often 64 steps long where the last eight steps answer, with slide on bass and lead and sometimes an arpeggio on the chord track.</p>
+<p>FILL and DOWNSHIFT only change pitch on tracks that are IN KEY. Drum tracks keep their note, so BETONG never switches pad by accident.</p>
+
+<h2 class="page"><span class="n">07</span>Presets</h2>
+<p>The same 550 presets in eleven styles as GLAPP, but each one also sets the song form, ENERGY, VARIATION, GLITCH, the progression and riffs with slide and arpeggio on bass, chord, lead and stab. HAMMARE and INDUSTRI build club tracks with plenty of mess. The quiet styles (BUKAREST, KLINISK, HYPNOS) go for long forms and little mess. Frozen tracks are never touched by a preset.</p>
+
+<h2 class="page"><span class="n">08</span>Troubleshooting</h2>
+<table>
+  <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td>No notes at all</td><td>Is the key box showing? Paste your bundle key. Is the DAW playing, or is SPELA on?</td></tr>
+    <tr><td>I only hear kick and hat</td><td>You are in the intro. Play from further in, or switch SONG ENGINE off.</td></tr>
+    <tr><td>Machines play each other's parts</td><td>CHANNEL PER TRACK is on, but the Note Receivers listen to all channels. Pick one channel per receiver.</td></tr>
+    <tr><td>Too much mess</td><td>Turn GLITCH down, or pick one GLITCH MODE instead of MIXED.</td></tr>
+    <tr><td>The bass does not glide</td><td>Turn SLIDE up on the bass track, and make sure the synth is in mono/legato mode.</td></tr>
+    <tr><td>macOS says the plugin is damaged</td><td>Run <code>installera-xl.command</code> again. It removes the block on unsigned plugins.</td></tr>
+  </tbody>
+</table>
+<p>Questions or ideas: write to us through the MASKINHALLEN store or the Facebook page Phunkshunz AUDIO.</p>
+
+</body>
+</html>

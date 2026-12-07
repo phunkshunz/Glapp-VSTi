@@ -23,8 +23,11 @@ jobs:
           mkdir -p dist
           google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer \
             --virtual-time-budget=20000 --run-all-compositor-stages-before-draw \
-            --print-to-pdf="$PWD/dist/GLAPP-XL-Manual.pdf" "file://$PWD/manual/manual.html"
-          test -s dist/GLAPP-XL-Manual.pdf
+            --print-to-pdf="$PWD/dist/GLAPP-XL-Manual.pdf" "file://$PWD/manual/xl.html"
+          google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer \
+            --virtual-time-budget=20000 --run-all-compositor-stages-before-draw \
+            --print-to-pdf="$PWD/dist/GLAPP-Manual.pdf" "file://$PWD/manual/manual.html"
+          test -s dist/GLAPP-XL-Manual.pdf && test -s dist/GLAPP-Manual.pdf
 
       - name: Testa motorn (GLAPP och GLAPP XL)
         run: |
@@ -37,7 +40,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GLAPP-Manual
-          path: dist/GLAPP-XL-Manual.pdf
+          path: |
+            dist/GLAPP-XL-Manual.pdf
+            dist/GLAPP-Manual.pdf
 
   macos:
     needs: manual
