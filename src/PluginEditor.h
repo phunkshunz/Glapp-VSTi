@@ -1,6 +1,9 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#if GLAPP_XL
+ #include "Licens.h"
+#endif
 #include "Gui.h"
 #include "About.h"
 
@@ -104,6 +107,9 @@ private:
     GlappProcessor& proc;
     std::unique_ptr<GlappPanel> panel;
     sprak::Knapp sprakKnapp;
+#if GLAPP_XL
+    licens::Ruta licensRuta;   // ber om bundlenyckeln tills XL är upplåst
+#endif
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GlappEditor)
 };

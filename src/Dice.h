@@ -719,6 +719,31 @@ inline TrackGen riffTrackXL (int role, int style, Rng& r, const TrackCfg& cur, i
 
 constexpr int PRESETS_PER_STYLE = 50;
 constexpr int NUM_PRESETS = NSTYLES * PRESETS_PER_STYLE;
+
+// GLAPP XL-presets: varje preset ställer också in låtmotorn, följden och stöket efter stilen.
+// Hårda stilar: klubbform, högt tryck, mer stök. Glesa stilar: hypnos eller maraton, lite stök.
+struct XlGen { int form = 0; float energy = 0.75f, variation = 0.5f, glitch = 0.3f; int glitchMode = GBlandat; int prog = 0; int progBars = 1; };
+inline XlGen xlPreset (int style, Rng& r)
+{
+    XlGen x;
+    const bool hard = isHard (style);
+    switch (style)
+    {
+        case SHammare:  x.form = r.pick ({ 0, 0, 1 }); x.energy = r.rangef (0.8f, 1.0f); x.glitch = r.rangef (0.3f, 0.5f); x.glitchMode = r.pick ({ (int) GBlandat, (int) GRoll, (int) GStutter }); break;
+        case SIndustri: x.form = r.pick ({ 0, 1 }); x.energy = r.rangef (0.75f, 0.95f); x.glitch = r.rangef (0.35f, 0.6f); x.glitchMode = r.pick ({ (int) GBlandat, (int) GStutter, (int) GHal }); break;
+        case SStok:     x.form = r.pick ({ 0, 1, 3 }); x.energy = r.rangef (0.7f, 0.95f); x.glitch = r.rangef (0.5f, 0.8f); x.glitchMode = GBlandat; break;
+        case SHypnos:   x.form = r.pick ({ 2, 3 }); x.energy = r.rangef (0.6f, 0.85f); x.glitch = r.rangef (0.15f, 0.35f); x.glitchMode = r.pick ({ (int) GBlandat, (int) GBaklanges }); break;
+        case SKlinisk: case SRaster:
+                        x.form = r.pick ({ 2, 3 }); x.energy = r.rangef (0.5f, 0.75f); x.glitch = r.rangef (0.1f, 0.3f); x.glitchMode = r.pick ({ (int) GStutter, (int) GHal }); break;
+        default:        x.form = r.pick ({ 2, 3, 3, 0 }); x.energy = r.rangef (0.45f, 0.75f); x.glitch = r.rangef (0.05f, 0.25f); x.glitchMode = r.pick ({ (int) GBlandat, (int) GBaklanges, (int) GFill }); break;
+    }
+    x.variation = hard ? r.rangef (0.3f, 0.6f) : r.rangef (0.4f, 0.8f);
+    // följden: oftare i de melodiska stilarna, och då mörka följder. Ackordet ligger 2 eller 4 takter.
+    const double pc = (style == SDub || style == SOrganisk || style == SHypnos) ? 0.6 : (hard ? 0.3 : 0.4);
+    if (r.chance (pc)) { x.prog = r.pick ({ 1, 3, 3, 4, 5, 6 }); x.progBars = r.pick ({ 1, 2, 2 }); }
+    return x;
+}
+
 inline int presetStyle (int i) { return std::clamp (i / PRESETS_PER_STYLE, 0, NSTYLES - 1); }
 inline uint64_t presetSeed (int i) { return (uint64_t) 0x6C61707000 + (uint64_t) i * (uint64_t) 7919; }
 

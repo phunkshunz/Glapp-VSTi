@@ -807,6 +807,10 @@ GlappEditor::GlappEditor (GlappProcessor& p) : AudioProcessorEditor (&p), proc (
         juce::MessageManager::callAsync ([self] { if (self != nullptr) self->byggPanel(); });
     };
     addAndMakeVisible (sprakKnapp);
+#if GLAPP_XL
+    addChildComponent (licensRuta);
+    licensRuta.setVisible (! licens::upplast().load());
+#endif
     setSize (kGlappW, kGlappH);
 }
 
@@ -820,6 +824,10 @@ void GlappEditor::byggPanel()
     addAndMakeVisible (*panel);
     sprakKnapp.toFront (false);
     sprakKnapp.repaint();
+#if GLAPP_XL
+    licensRuta.texter();
+    licensRuta.toFront (false);
+#endif
     resized();
 }
 
@@ -828,4 +836,8 @@ void GlappEditor::resized()
     if (panel != nullptr) panel->setBounds (getLocalBounds());
     // under kugghjulen i loggan, där det är tomt
     sprakKnapp.setBounds (12 + 142, 14 + 52, 38, 14);
+#if GLAPP_XL
+    licensRuta.setBounds (getLocalBounds());
+    licensRuta.toFront (false);
+#endif
 }

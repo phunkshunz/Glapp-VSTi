@@ -1,4 +1,7 @@
 #include "PluginProcessor.h"
+#if GLAPP_XL
+ #include "Licens.h"
+#endif
 #include "PluginEditor.h"
 
 using namespace gl;
@@ -36,6 +39,11 @@ GlappProcessor::GlappProcessor()
     pKey = apvts.getRawParameterValue ("tonart");
     pScale = apvts.getRawParameterValue ("skala");
 #if GLAPP_XL
+   #if GLAPP_TEST_UNLOCKED
+    licens::upplast().store (true);   // bara testverktygen
+   #else
+    licens::kontrollera();            // finns en giltig bundlenyckel på datorn?
+   #endif
     pSong = apvts.getRawParameterValue ("lmotor");
     pForm = apvts.getRawParameterValue ("lform");
     pEnergi = apvts.getRawParameterValue ("energi");
@@ -168,6 +176,16 @@ void GlappProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
     buffer.clear();
+#if GLAPP_XL
+    // Ingen giltig nyckel: tyst, inga noter, tills XL låses upp med en bundlenyckel
+    if (! licens::upplast().load (std::memory_order_relaxed))
+    {
+        midi.clear();
+        for (auto& pn : pending) midi.addEvent (juce::MidiMessage::noteOff (pn.channel, pn.note), 0);
+        pending.clear();
+        return;
+    }
+#endif
 
     readConfig (engine);
     foljMotorn (engine, buffer.getNumSamples());
@@ -475,6 +493,31 @@ void GlappProcessor::loadPreset (int index)
         static const int kitFor[4][5] = { { 0, 1, 4, 0, 2 }, { 1, 3, 4, 1, 0 }, { 5, 2, 3, 5, 2 }, { 2, 0, 5, 3, 2 } };
         setParam ("kit", (float) kitFor[style - SHammare][(index % PRESETS_PER_STYLE) % 5]);
     }
+#if GLAPP_XL
+    {
+        // XL: låtmotor, följd och stök efter stilen, och riff med svar, slide och arpeggio på BAS, ACKORD, LEAD och STAB
+        Rng rs (presetSeed (index) ^ 0x58534F4E47ull);
+        const auto x = xlPreset (style, rs);
+        setParam ("lmotor", 1.0f);
+        setParam ("lform", (float) x.form);
+        setParam ("energi", x.energy);
+        setParam ("variation", x.variation);
+        setParam ("glitch", x.glitch);
+        setParam ("glitchlage", (float) x.glitchMode);
+        setParam ("folj", (float) x.prog);
+        setParam ("foljtakt", (float) x.progBars);
+        Engine now;
+        readConfig (now);
+        for (int t = 0; t < NT; ++t)
+        {
+            const int ro = roleOf (t);
+            if (ro != RBas && ro != RAckord) continue;
+            if (apvts.getRawParameterValue (tid (t, "frys"))->load() > 0.5f) continue;
+            applyRiff (t, style, rs, now);
+            setParam (tid (t, "iton"), 1.0f);
+        }
+    }
+#endif
     seed.store ((uint32_t) (presetSeed (index) & 0xffffffffu));
     currentPreset.store (index);
 }

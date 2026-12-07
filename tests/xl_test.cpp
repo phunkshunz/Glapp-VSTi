@@ -237,6 +237,23 @@ int main()
         for (auto& ev : all) CHECK (ev.vel >= 1 && ev.vel <= 127 && ev.note >= 0 && ev.note <= 127);
     }
 
+    // XL-presets: alla stilar ger giltiga värden, och samma preset blir alltid samma
+    {
+        int forms[4] = { 0, 0, 0, 0 }, progs = 0;
+        for (int i = 0; i < NUM_PRESETS; ++i)
+        {
+            Rng a (presetSeed (i) ^ 0x58534F4E47ull), b (presetSeed (i) ^ 0x58534F4E47ull);
+            const auto x = xlPreset (presetStyle (i), a), y = xlPreset (presetStyle (i), b);
+            CHECK (x.form == y.form && x.glitch == y.glitch && x.prog == y.prog);
+            CHECK (x.form >= 0 && x.form < Engine::numForms());
+            CHECK (x.energy >= 0.0f && x.energy <= 1.0f && x.glitch >= 0.0f && x.glitch <= 1.0f);
+            CHECK (x.glitchMode >= 0 && x.glitchMode < NGLITCH && x.prog >= 0 && x.prog <= 6);
+            ++forms[x.form]; progs += x.prog > 0;
+        }
+        for (int f = 0; f < 4; ++f) CHECK (forms[f] > 0);
+        std::printf ("XL-presets: former %d/%d/%d/%d, %d av %d med ackordföljd\n", forms[0], forms[1], forms[2], forms[3], progs, NUM_PRESETS);
+    }
+
     // Spårnamnen är unika
     std::set<std::string> names;
     for (int t = 0; t < NT; ++t) names.insert (trackName (t));

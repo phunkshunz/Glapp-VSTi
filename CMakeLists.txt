@@ -103,7 +103,7 @@ if(GLAPP_TESTS)
     if(GLAPP_XL)
         target_compile_definitions(GlappTest PRIVATE GLAPP_XL=1)
     endif()
-    target_compile_definitions(GlappTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_ALSA=0 JUCE_JACK=0
+    target_compile_definitions(GlappTest PRIVATE GLAPP_TEST_UNLOCKED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_ALSA=0 JUCE_JACK=0
         JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(GlappTest PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
 endif()
