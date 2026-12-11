@@ -59,6 +59,13 @@ public:
 
     std::atomic<double> uiPpq { 0.0 }, uiBpm { 122.0 }, uiBarPpq { 4.0 };
     std::atomic<bool> uiPlaying { false };
+#if GLAPP_XL
+    // TID + KRYP: HEM = allt som krupit börjar om från takten som spelas nu
+    std::atomic<int64_t> krypFran { 0 };
+    void slumpaTid();
+    void rakTid();
+    void krypHem();
+#endif
     std::array<std::atomic<int>, gl::NT> uiHits {};
     std::atomic<int> currentPreset { -1 };
     std::atomic<int> navStatus { 0 };   // NAV: 0 av, 1 väntar på BETONG, 2 hör BETONG
@@ -76,6 +83,7 @@ private:
     std::atomic<float> *pKey = nullptr, *pScale = nullptr;
     std::array<std::atomic<float>*, gl::NT> pArp {}, pSlide {};   // XL
     std::atomic<float> *pProg = nullptr, *pProgBars = nullptr, *pGlitch = nullptr, *pGlitchLage = nullptr;   // XL
+    std::array<std::atomic<float>*, 16> pTidSteg {}; std::atomic<float> *pTidPa = nullptr, *pKryp = nullptr;   // XL: TID + KRYP
     std::atomic<float> *pSong = nullptr, *pForm = nullptr, *pEnergi = nullptr, *pVariation = nullptr, *pKanalPer = nullptr;   // XL
     void setParam (const juce::String& id, float value);
     void applyTrack (int t, const gl::TrackGen& g);

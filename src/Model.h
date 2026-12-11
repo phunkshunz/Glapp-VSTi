@@ -270,6 +270,11 @@ struct GlobalCfg
     int progBars = 1;     // XL: takter per ackord, index i barsNames
     float glitch = 0.0f;  // XL: hur ofta stöket slår till, 0..1
     int glitchMode = GBlandat;
+    // XL: TID + KRYP (samma motor som KUGGE). TID = egen längd på varje 16-del, takten håller längden.
+    float tid[16] { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f };
+    bool tidPa = false;
+    float kryp = 0.0f;    // 0..1: TID och spårens timing kryper långsamt över takterna (aldrig kicken)
+    int64_t krypFran = 0; // takten då HEM trycktes
 };
 
 // TOMRUM: hur gärna en roll tappar slag. Hat och klick går först, kicken aldrig.

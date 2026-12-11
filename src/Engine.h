@@ -228,6 +228,51 @@ public:
     template <typename T> static T clampv (T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
     int64_t barOf (double ppq) const { return (int64_t) std::floor (ppq / barPpq + 1e-9); }
+
+    // ---- TID + KRYP (XL) ----
+    static double mjuktBrus (uint32_t seed, int i, double x)
+    {
+        const double x0 = std::floor (x), f = x - x0;
+        auto h = [&] (double xi) { return hash01 (seed, i + 101, (int64_t) xi, 77) * 2.0 - 1.0; };
+        const double w = f * f * (3.0 - 2.0 * f);
+        return h (x0) + (h (x0 + 1.0) - h (x0)) * w;
+    }
+    double krypMangd (int64_t bar) const
+    {
+        if (g.kryp <= 0.0f) return 0.0;
+        return (double) g.kryp * clampv ((double) (bar - g.krypFran) / 8.0, 0.0, 1.0);
+    }
+    // Takten delas i 16 fält som var och ett får egen längd; tiden inuti ett fält sträcks rakt.
+    // Ettan i takten ligger alltid kvar, så GLAPP håller takten mot allt annat.
+    double tidPos (double ppq) const
+    {
+        if (! g.tidPa) return ppq;
+        const int64_t bar = barOf (ppq);
+        const double x = (ppq - (double) bar * barPpq) / barPpq * 16.0;
+        const int seg = clampv ((int) std::floor (x), 0, 15);
+        double f[16], sum = 0.0;
+        const double km = krypMangd (bar);
+        for (int i = 0; i < 16; ++i)
+        {
+            double v = g.tid[i];
+            if (km > 0.0) v += 0.15 * km * mjuktBrus (g.seed ^ 0x71D0u, i, (double) (bar - g.krypFran) / 6.0);
+            f[i] = std::exp2 ((clampv (v, 0.0, 1.0) - 0.5) * 2.0);
+            sum += f[i];
+        }
+        double start = 0.0;
+        for (int i = 0; i < seg; ++i) start += f[i];
+        const double pos16 = (start + (x - seg) * f[seg]) * 16.0 / sum;
+        return (double) bar * barPpq + pos16 / 16.0 * barPpq;
+    }
+    // Var ett slag hamnar: utan TID exakt som förut (samma räkneordning, bit för bit)
+    double placera (double nom, double rel, double off) const { return g.tidPa ? tidPos (nom + rel) + off : nom + off + rel; }
+    // KRYP på ett spårs timing, i ms (aldrig kicken)
+    double krypMs (int t, int64_t bar) const
+    {
+        const double km = krypMangd (bar);
+        if (km <= 0.0 || tr[(size_t) t].role == RKick) return 0.0;
+        return 8.0 * km * mjuktBrus (g.seed ^ 0x6B52u, t, (double) (bar - g.krypFran) / 5.0);
+    }
     double msToPpq (double ms) const { return ms / 1000.0 * bpm / 60.0; }
     // FÖLJ TEMPO: släppet är inställt för 122 BPM och krymper/växer med tempot,
     // så att groovet känns lika oavsett tempo.
@@ -443,7 +488,7 @@ public:
                         // fillen går nedåt i tonart på melodiska spår; trumspår behåller sin not (annars byter BETONG pad)
                         const int pit = (gk == GFill && c.inKey) ? -degreeToSemis ((int) (f * 4.0), g.scale <= 0 ? 1 : g.scale) : 0;
                         const int note = clampv (keyedNote (c.note, pit, 0, g.key, g.scale, c.inKey), 0, 127);
-                        out.push_back ({ q, t, note, ch, clampv ((int) std::lround ((double) v0 * (double) c.level), 1, 127), std::min (res * 0.6, 0.1) });
+                        out.push_back ({ tidPos (q), t, note, ch, clampv ((int) std::lround ((double) v0 * (double) c.level), 1, 127), std::min (res * 0.6, 0.1) });
                     }
                     return;
                 }
@@ -463,6 +508,7 @@ public:
         ms *= (double) g.slap;
         ms += (hash01 (g.seed, t, n, 2) * 2.0 - 1.0) * (double) c.jitter * (double) g.human;
         ms = clampv (ms, 0.0, 250.0) * tempoScale();
+        ms += krypMs (t, bar);
         double off = msToPpq (ms);
         if (nav.on)
         {
@@ -514,14 +560,14 @@ public:
             int v;
             if (studs)
             {
-                p = nom + off + studsPos (r) * step;
+                p = placera (nom, studsPos (r) * step, off);
                 v = std::max (1, (int) std::lround ((double) vel * studsVel (r)));
                 gg = std::min (gate, step * 0.2);
             }
             else if (stutter && c.role != RKick)
             {
                 // STUTTER: samma slag hackas i 64-delar, lite svagare för varje
-                p = nom + off + (double) r * 0.0625;
+                p = placera (nom, (double) r * 0.0625, off);
                 v = std::max (1, (int) std::lround ((double) vel * (1.0 - 0.09 * r)));
                 gg = 0.045;
             }
@@ -529,13 +575,13 @@ public:
             {
                 // BAKLÄNGES: ratchet som växer, svagt till starkt, som ett baklängesspelat slag
                 static const double bv[] = { 0.35, 0.65, 1.0 };
-                p = nom + off + (double) r * step / 3.0;
+                p = placera (nom, (double) r * step / 3.0, off);
                 v = std::max (1, (int) std::lround ((double) vel * bv[r]));
                 gg = std::min (gate, step / 3.0 * 0.8);
             }
             else
             {
-                p = nom + off + (double) r * step / 3.0;
+                p = placera (nom, (double) r * step / 3.0, off);
                 v = r == 0 ? vel : std::max (1, (int) ((double) vel * (r == 1 ? 0.7 : 0.5)));
                 gg = reps > 1 ? std::min (gate, step / 3.0 * 0.8) : gate;
             }
@@ -548,7 +594,7 @@ public:
     }
 
     // Hur långt bakåt vi måste titta: största möjliga förskjutning + FLYTTA + ratchet/studs.
-    double maxLookPpq() const { return msToPpq (260.0 * std::max (1.0, tempoScale())) + 0.125 + 1.5; }
+    double maxLookPpq() const { return msToPpq ((g.kryp > 0.0f ? 270.0 : 260.0) * std::max (1.0, tempoScale())) + 0.125 + 1.5 + (g.tidPa ? 1.6 : 0.0); }
 
     // Arbetsminne för collect, reserverat en gång så att ljudtråden aldrig allokerar.
     Engine() { scratch.reserve (1024); }
@@ -563,7 +609,7 @@ public:
             if (tr[(size_t) t].mute) continue;
             const double step = divPpq (tr[(size_t) t].div);
             const int64_t n0 = (int64_t) std::floor ((start - look) / step);
-            const int64_t n1 = (int64_t) std::ceil (end / step);
+            const int64_t n1 = (int64_t) std::ceil ((end + (g.tidPa ? 1.6 : 0.0)) / step);   // TID kan dra ett senare steg framåt
             tmp.clear();
             for (int64_t n = n0; n <= n1; ++n) stepEvents (t, n, tmp);
             for (auto& e : tmp)

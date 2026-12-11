@@ -204,6 +204,39 @@ int main()
         std::printf ("NAV: %zu noter, %d spöknoter på BETONGs kick\n", il.size(), ghosts);
     }
 
+
+    // TID: ettan i takten ligger kvar, andra slag flyttar sig, takten håller längden
+    {
+        Pattern pp; Engine a; a.pat = &pp; applyPreset (0, pp, a); a.bpm = 128.0;
+        for (auto& c : a.tr) { c.drag = 0; c.inertia = 0; c.jitter = 0; }
+        Engine b = a; b.g.tidPa = true; b.g.tid[0] = 1.0f; b.g.tid[3] = 0.2f; b.g.tid[9] = 0.85f;
+        std::vector<NoteEv> ea, eb; a.collect (0.0, 32.0, ea); b.collect (0.0, 32.0, eb);
+        int ettor = 0, ettorB = 0, flyttade = 0;
+        for (auto& e : ea) if (std::fmod (e.ppq, 4.0) < 1e-6) ++ettor;
+        for (auto& e : eb) { if (std::fmod (e.ppq, 4.0) < 1e-6) ++ettorB; else if (std::abs (e.ppq * 4.0 - std::round (e.ppq * 4.0)) > 1e-3) ++flyttade; }
+        std::printf ("TID: %zu vs %zu noter, ettor %d/%d, utanför rutnätet %d\n", ea.size(), eb.size(), ettorB, ettor, flyttade);
+        CHECK (ea.size() == eb.size() && ettor == ettorB && ettor > 0 && flyttade > 0);
+        // blockgränser: små block ger samma noter som ett stort
+        std::vector<NoteEv> stor, sma; b.collect (0.0, 16.0, stor);
+        for (double x = 0.0; x < 16.0 - 1e-9; x += 0.37) { std::vector<NoteEv> tmp; b.collect (x, std::min (16.0, x + 0.37), tmp); sma.insert (sma.end(), tmp.begin(), tmp.end()); }
+        CHECK (stor.size() == sma.size());
+    }
+    // KRYP: timingen kryper, samma varje gång, aldrig kicken, HEM börjar om
+    {
+        Pattern pp; Engine a; a.pat = &pp; applyPreset (0, pp, a); a.bpm = 128.0;
+        Engine k1 = a; k1.g.kryp = 1.0f; Engine k2 = k1; Engine hem = k1; hem.g.krypFran = 100000;
+        std::vector<NoteEv> ea, e1, e2, eh;
+        a.collect (0.0, 64.0, ea); k1.collect (0.0, 64.0, e1); k2.collect (0.0, 64.0, e2); hem.collect (0.0, 64.0, eh);
+        auto lika = [] (const std::vector<NoteEv>& x, const std::vector<NoteEv>& y) { if (x.size() != y.size()) return false; for (size_t i = 0; i < x.size(); ++i) if (x[i].ppq != y[i].ppq || x[i].note != y[i].note) return false; return true; };
+        int olika = 0, kick = 0;
+        if (ea.size() == e1.size()) for (size_t i = 0; i < ea.size(); ++i) if (ea[i].ppq != e1[i].ppq) ++olika;
+        std::vector<double> ka, k1v;   // kickarna för sig (sorteringen kan blanda ordningen mellan spår)
+        for (auto& e : ea) if (a.tr[(size_t) e.track].role == RKick) ka.push_back (e.ppq);
+        for (auto& e : e1) if (a.tr[(size_t) e.track].role == RKick) k1v.push_back (e.ppq);
+        if (ka != k1v) kick = 1;
+        std::printf ("KRYP: %d noter har krupit, kick %d\n", olika, kick);
+        CHECK (olika > 0 && kick == 0 && lika (e1, e2) && lika (eh, ea));
+    }
     std::printf (fails == 0 ? "ALLT OK\n" : "%d FEL\n", fails);
     return fails == 0 ? 0 : 1;
 }

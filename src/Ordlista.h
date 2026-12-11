@@ -7,6 +7,14 @@ namespace sprak
 {
 inline constexpr Par kOrdlista[] =
 {
+    // GLAPP XL: TID + KRYP
+    { "TID", "TIME" }, { "KRYP", "CREEP" }, { "HEM", "HOME" }, { "RAKT", "STRAIGHT" }, { "TID PÅ", "TIME ON" },
+    { "TID: dra staplarna upp för en längre 16-del, ner för en kortare. Takten håller ändå sin längd, bara gunget inuti ändras. Dubbelklick = rak.", "TIME: drag the bars up for a longer 16th, down for a shorter one. The bar keeps its length, only the groove inside changes. Double-click = straight." },
+    { "TID PÅ/AV: av = alla 16-delar lika långa.", "TIME ON/OFF: off = all 16ths the same length." },
+    { "SLUMP: de flesta 16-delar raka, några korta eller långa. Ettan i takten rörs aldrig.", "RANDOM: most 16ths straight, a few short or long. The one of the bar never moves." },
+    { "RAKT: alla 16-delar lika långa igen.", "STRAIGHT: all 16ths the same length again." },
+    { "KRYP: TID och spårens timing kryper långsamt över takterna, som slitna potentiometrar. Aldrig kicken. HEM börjar om från noll.", "CREEP: TIME and the tracks' timing creep slowly over the bars, like worn potentiometers. Never the kick. HOME starts over from zero." },
+    { "HEM: allt som krupit går tillbaka och börjar krypa om från den här takten.", "HOME: everything that crept goes back and starts creeping again from this bar." },
     // GLAPP XL
     { "FÖLJD", "PROGRESSION" }, { "FÖLJD TAKTER", "PROGRESSION BARS" }, { "TAKTER", "BARS" },
     { "GLITCH LÄGE", "GLITCH MODE" }, { "BLANDAT", "MIXED" }, { "BAKLÄNGES", "REVERSE" }, { "HÅL", "HOLE" }, { "NEDVÄXLING", "DOWNSHIFT" },

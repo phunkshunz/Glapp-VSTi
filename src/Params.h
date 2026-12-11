@@ -110,6 +110,13 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     L.add (std::make_unique<AudioParameterFloat> (ParameterID { "glitch", 1 }, "GLITCH", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.3f,
                                                   AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
     L.add (std::make_unique<AudioParameterChoice> (ParameterID { "glitchlage", 1 }, U ("GLITCH LÄGE"), toSA (glitchNames()), 0));
+    // TID + KRYP (samma motor som KUGGE)
+    for (int i = 0; i < 16; ++i)
+        L.add (std::make_unique<AudioParameterFloat> (ParameterID { "tidsteg" + String (i), 1 }, "TID " + String (i + 1), NormalisableRange<float> (0.0f, 1.0f), 0.5f,
+                                                      AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (std::exp2 ((v - 0.5f) * 2.0f), 2) + "x"; })));
+    L.add (std::make_unique<AudioParameterBool> (ParameterID { "tidpa", 1 }, U ("TID PÅ"), false));
+    L.add (std::make_unique<AudioParameterFloat> (ParameterID { "kryp", 1 }, "KRYP", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
+                                                  AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
 #endif
     return L;
 }

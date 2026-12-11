@@ -457,6 +457,22 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     glitchLage.setTooltip (U ("Vilket stök. BLANDAT väljer själv varje gång. STUTTER hackar slaget i 64-delar, ROLL rullar hatten, BAKLÄNGES växer från svagt till starkt, FILL är en trumfill, HÅL tystar allt utom kicken och NEDVÄXLING drar ner melodierna."));
     glitchKnob.setAccent (sodium);
     for (auto* c : std::initializer_list<juce::Component*> { &foljBox, &foljTakt, &arpBox, &slideKnob, &glitchKnob, &glitchLage }) addAndMakeVisible (*c);
+
+    tidRemsa = std::make_unique<TidRemsa> (proc);
+    tidRemsa->setTooltip (U ("TID: dra staplarna upp för en längre 16-del, ner för en kortare. Takten håller ändå sin längd, bara gunget inuti ändras. Dubbelklick = rak."));
+    tidPaBtn.attach (s, "tidpa");
+    tidPaBtn.setColour (juce::TextButton::buttonOnColourId, sodiumDk);
+    tidPaBtn.setTooltip (U ("TID PÅ/AV: av = alla 16-delar lika långa."));
+    tidSlump.setTooltip (U ("SLUMP: de flesta 16-delar raka, några korta eller långa. Ettan i takten rörs aldrig."));
+    tidSlump.onClick = [this] { proc.slumpaTid(); tidRemsa->repaint(); };
+    tidRak.setTooltip (U ("RAKT: alla 16-delar lika långa igen."));
+    tidRak.onClick = [this] { proc.rakTid(); tidRemsa->repaint(); };
+    krypKnob.attach (s, "kryp", "KRYP");
+    krypKnob.setAccent (cold);
+    krypKnob.slider.setTooltip (U ("KRYP: TID och spårens timing kryper långsamt över takterna, som slitna potentiometrar. Aldrig kicken. HEM börjar om från noll."));
+    krypHem.setTooltip (U ("HEM: allt som krupit går tillbaka och börjar krypa om från den här takten."));
+    krypHem.onClick = [this] { proc.krypHem(); };
+    for (auto* c : std::initializer_list<juce::Component*> { tidRemsa.get(), &tidPaBtn, &tidSlump, &tidRak, &krypKnob, &krypHem }) addAndMakeVisible (*c);
 #endif
 
     addChildComponent (about);
@@ -529,6 +545,9 @@ void GlappPanel::showPresetMenu()
 void GlappPanel::timerCallback()
 {
     if (const int ns = proc.navStatus.load(); ns != navShown) { navShown = ns; repaint (grooveArea); }
+#if GLAPP_XL
+    if (tidRemsa != nullptr && proc.uiPlaying.load()) tidRemsa->repaint();
+#endif
     proc.readConfig (view);
     view.bpm = proc.uiBpm.load();
     view.barPpq = proc.uiBarPpq.load();
@@ -586,6 +605,8 @@ void GlappPanel::paint (juce::Graphics& g)
     label (g, { foljTakt.getX(), foljTakt.getY() - 12, 80, 11 }, U ("TAKTER"));
     label (g, { arpBox.getX(), arpBox.getY() - 12, 140, 11 }, "ARP  ·  " + U (trackName (selected)));
     label (g, { glitchLage.getX(), glitchLage.getY() - 12, 120, 11 }, U ("GLITCH LÄGE"));
+    g.setColour (mh::Form::hair());
+    g.fillRect (tidArea.withHeight (1));
 #endif
 }
 
@@ -779,6 +800,22 @@ void GlappPanel::resized()
         glitchKnob.setBounds (a.getX(), riffArea.getY() + 2, 48, 40);
         a.removeFromLeft (54);
         glitchLage.setBounds (row (a, 118));
+    }
+    r.removeFromBottom (4);
+    tidArea = r.removeFromBottom (44);
+    {
+        auto a = tidArea.withTrimmedTop (4);
+        tidPaBtn.setBounds (a.removeFromLeft (52).withSizeKeepingCentre (52, 24));
+        a.removeFromLeft (8);
+        auto kr = a.removeFromRight (100);
+        krypKnob.setBounds (kr.removeFromLeft (52));
+        krypHem.setBounds (kr.withSizeKeepingCentre (44, 22));
+        a.removeFromRight (12);
+        tidRak.setBounds (a.removeFromRight (56).withSizeKeepingCentre (56, 22));
+        a.removeFromRight (4);
+        tidSlump.setBounds (a.removeFromRight (64).withSizeKeepingCentre (64, 22));
+        a.removeFromRight (10);
+        tidRemsa->setBounds (a.reduced (0, 1));
     }
     r.removeFromBottom (4);
 #endif

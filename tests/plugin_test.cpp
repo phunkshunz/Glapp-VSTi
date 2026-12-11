@@ -102,6 +102,15 @@ int main (int argc, char** argv)
     CHECK (proc.getCurrentProgram() == NUM_PRESETS - 1);
     proc.setCurrentProgram (3);
 
+#if GLAPP_XL
+    // TID + KRYP: lite skevt, så att bilden visar remsan
+    {
+        const float td[16] = { 0.5f, 0.5f, 0.78f, 0.3f, 0.5f, 0.5f, 0.62f, 0.5f, 0.5f, 0.25f, 0.85f, 0.5f, 0.5f, 0.5f, 0.7f, 0.4f };
+        for (int i = 0; i < 16; ++i) if (auto* prm = proc.apvts.getParameter ("tidsteg" + juce::String (i))) prm->setValueNotifyingHost (prm->convertTo0to1 (td[i]));
+        if (auto* prm = proc.apvts.getParameter ("tidpa")) prm->setValueNotifyingHost (1.0f);
+        if (auto* prm = proc.apvts.getParameter ("kryp")) prm->setValueNotifyingHost (0.35f);
+    }
+#endif
     // GUI till PNG
     host.playing = true;
     run (40);

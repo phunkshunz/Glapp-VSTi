@@ -1,0 +1,37 @@
+name: Panelbild XL
+
+# Ritar GLAPP XL-panelen och lägger bilden på grenen panelbild-xl.
+on:
+  workflow_dispatch:
+  push:
+    branches: [xl]
+    paths: ["src/PluginEditor.*", "src/TidRemsa.h", "src/Gui.h", "tests/plugin_test.cpp", ".github/workflows/panel-xl.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  panel:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Beroenden
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev xvfb
+      - name: Bygg testverktyget
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DGLAPP_XL=ON -DGLAPP_TESTS=ON
+          cmake --build build --target GlappTest -j 4
+      - name: Rita
+        run: |
+          BIN=$(find build -type f -name GlappTest -perm -u+x | head -1)
+          xvfb-run -a "$BIN" glapp-xl-panel.png
+      - name: Lägg bilden på grenen panelbild-xl
+        run: |
+          mkdir out && cp glapp-xl-panel.png out/
+          cd out
+          git init -q -b panelbild-xl
+          git config user.name "panelbild"; git config user.email "panelbild@users.noreply.github.com"
+          git add . && git commit -qm "Panelbild ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" panelbild-xl

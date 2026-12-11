@@ -3,15 +3,16 @@
 #include "PluginProcessor.h"
 #if GLAPP_XL
  #include "Licens.h"
+ #include "TidRemsa.h"
 #endif
 #include "Gui.h"
 #include "About.h"
 
 class StepGrid;
 
-// Fönstrets storlek. XL är 44 px högre för låtmotorns remsa.
+// Fönstrets storlek. XL är högre för låtmotorns remsa och TID-raden.
 constexpr int kGlappW = 1120;
-constexpr int kGlappH = GLAPP_XL ? 724 : 680;
+constexpr int kGlappH = GLAPP_XL ? 772 : 680;
 class LaneRow;
 class Urverket;
 
@@ -79,12 +80,18 @@ private:
     MiniKnob slideKnob, glitchKnob;
     int bank = 0;
     void setBank (int b);
+    // TID + KRYP (samma motor som KUGGE)
+    std::unique_ptr<TidRemsa> tidRemsa;
+    ParamToggle tidPaBtn { "TID" };
+    juce::TextButton tidSlump { "SLUMP" }, tidRak { "RAKT" }, krypHem { "HEM" };
+    MiniKnob krypKnob;
+    juce::Rectangle<int> tidArea;
     void paintTimeline (juce::Graphics&);
     double viewPpq = 0.0;
     bool viewPlaying = false;
 #endif
 #if GLAPP_XL
-    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 1.1" };
+    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 1.2" };
 #else
     AboutOverlay about { "GLAPP", utf8 ("MIDI-maskin för mikrosläp och fasdrift") + " · v2.1" };
 #endif

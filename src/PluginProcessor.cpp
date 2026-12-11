@@ -53,6 +53,9 @@ GlappProcessor::GlappProcessor()
     pProgBars = apvts.getRawParameterValue ("foljtakt");
     pGlitch = apvts.getRawParameterValue ("glitch");
     pGlitchLage = apvts.getRawParameterValue ("glitchlage");
+    for (int i = 0; i < 16; ++i) pTidSteg[(size_t) i] = apvts.getRawParameterValue ("tidsteg" + juce::String (i));
+    pTidPa = apvts.getRawParameterValue ("tidpa");
+    pKryp = apvts.getRawParameterValue ("kryp");
     for (int t = 0; t < NT; ++t)
     {
         pArp[(size_t) t] = apvts.getRawParameterValue (tid (t, "arp"));
@@ -149,6 +152,10 @@ void GlappProcessor::readConfig (Engine& e) const
         e.g.progBars = juce::roundToInt (pProgBars->load());
         e.g.glitch = pGlitch->load();
         e.g.glitchMode = juce::roundToInt (pGlitchLage->load());
+        for (int i = 0; i < 16; ++i) e.g.tid[i] = pTidSteg[(size_t) i]->load();
+        e.g.tidPa = pTidPa->load() > 0.5f;
+        e.g.kryp = pKryp->load();
+        e.g.krypFran = krypFran.load (std::memory_order_relaxed);
     }
     e.pat = &pattern;
 }
@@ -586,3 +593,21 @@ void GlappProcessor::setStateInformation (const void* data, int sizeInBytes)
 juce::AudioProcessorEditor* GlappProcessor::createEditor() { return new GlappEditor (*this); }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new GlappProcessor(); }
+
+#if GLAPP_XL
+// TID: SLUMP ger de flesta 16-delar raka och några korta eller långa. Ettan i takten rörs inte.
+void GlappProcessor::slumpaTid()
+{
+    auto& r = juce::Random::getSystemRandom();
+    setParam ("tidsteg0", 0.5f);
+    for (int i = 1; i < 16; ++i)
+        setParam ("tidsteg" + juce::String (i), r.nextFloat() < 0.55f ? 0.5f : (r.nextBool() ? 0.2f + 0.2f * r.nextFloat() : 0.62f + 0.3f * r.nextFloat()));
+    setParam ("tidpa", 1.0f);
+}
+void GlappProcessor::rakTid() { for (int i = 0; i < 16; ++i) setParam ("tidsteg" + juce::String (i), 0.5f); }
+void GlappProcessor::krypHem()
+{
+    const double bp = std::max (0.25, uiBarPpq.load());
+    krypFran.store ((int64_t) std::floor (uiPpq.load() / bp + 1e-9), std::memory_order_relaxed);
+}
+#endif
