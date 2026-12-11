@@ -82,7 +82,7 @@ private:
     void setBank (int b);
     // TID + KRYP (samma motor som KUGGE)
     std::unique_ptr<TidRemsa> tidRemsa;
-    ParamToggle tidPaBtn { "TID" };
+    ParamToggle tidPaBtn { juce::String::fromUTF8 ("TID PÅ") };
     juce::TextButton tidSlump { "SLUMP" }, tidRak { "RAKT" }, krypHem { "HEM" };
     MiniKnob krypKnob;
     juce::Rectangle<int> tidArea;

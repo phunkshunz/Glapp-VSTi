@@ -805,7 +805,7 @@ void GlappPanel::resized()
     tidArea = r.removeFromBottom (44);
     {
         auto a = tidArea.withTrimmedTop (4);
-        tidPaBtn.setBounds (a.removeFromLeft (52).withSizeKeepingCentre (52, 24));
+        tidPaBtn.setBounds (a.removeFromLeft (64).withSizeKeepingCentre (64, 24));
         a.removeFromLeft (8);
         auto kr = a.removeFromRight (100);
         krypKnob.setBounds (kr.removeFromLeft (52));
