@@ -127,6 +127,41 @@ int main (int argc, char** argv)
         juce::PNGImageFormat().writeImageToStream (img, os);
         std::printf ("GUI ritat till %s (%dx%d)\n", out.getFullPathName().toRawUTF8(), img.getWidth(), img.getHeight());
     }
+#if GLAPP_XL
+    // XL 2: UPPREPA-läget med några upprepade steg, och tillstånd som överlever spara/ladda
+    {
+        int gi = 0;
+        for (int t : { 2, 3, 5 })
+            for (int i = 0; i < 16; ++i)
+            {
+                auto st = proc.pattern.get (t, i);
+                if (st.vel > 0) { st.rep = 2 + (gi % 6); st.gap = gi % gl::NGAP; proc.setStep (t, i, st); ++gi; }
+            }
+        juce::MemoryBlock mb;
+        proc.getStateInformation (mb);
+        GlappProcessor p2;
+        p2.setStateInformation (mb.getData(), (int) mb.getSize());
+        bool same = true;
+        for (int t = 0; t < gl::NT; ++t)
+            for (int i = 0; i < gl::MAXS; ++i)
+            {
+                const auto a = proc.pattern.get (t, i), b = p2.pattern.get (t, i);
+                same = same && a.vel == b.vel && a.pitch == b.pitch && a.rep == b.rep && a.gap == b.gap;
+            }
+        CHECK (same);
+        proc.ritaLage.store (1);
+        std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+        ed->setBounds (0, 0, ed->getWidth(), ed->getHeight());
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+        const juce::File out (argc > 2 ? juce::String (argv[2]) : juce::String ("glapp_upprepa.png"));
+        out.deleteFile();
+        juce::FileOutputStream os (out);
+        juce::PNGImageFormat().writeImageToStream (img, os);
+        std::printf ("UPPREPA: %d steg upprepas, spara/ladda %s, GUI ritat till %s\n", gi, same ? "lika" : "OLIKA", out.getFullPathName().toRawUTF8());
+        proc.ritaLage.store (0);
+    }
+#endif
 
     std::printf (fails == 0 ? "ALLT OK\n" : "%d FEL\n", fails);
     return fails == 0 ? 0 : 1;

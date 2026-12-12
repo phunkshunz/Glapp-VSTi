@@ -7,6 +7,14 @@ namespace sprak
 {
 inline constexpr Par kOrdlista[] =
 {
+    // GLAPP XL 2: UPPREPA + AVSTÅND
+    { "SLAG", "HITS" }, { "UPPREPA", "REPEAT" }, { "AVSTÅND", "SPACING" }, { "RITA I STEGEN", "DRAW IN STEPS" },
+    { "STEG", "STEP" }, { "RUSA", "RUSH" },
+    { "SLAG: rita stegen som vanligt. Klick = på/av, dra = velocity, scroll = tonhöjd.", "HITS: draw the steps as usual. Click = on/off, drag = velocity, scroll = pitch." },
+    { "UPPREPA: varje steg kan slå 1–8 gånger. Klicka högt i rutan för många slag, lågt för få. Dra över flera steg. Scroll = ett slag mer eller mindre. Högerklick = ett slag igen.", "REPEAT: every step can hit 1–8 times. Click high in the cell for many hits, low for few. Drag across several steps. Scroll = one hit more or less. Right-click = one hit again." },
+    { "AVSTÅND: hur glappet mellan slagen ser ut. Klick = nästa, skift-klick = förra, högerklick = STEG. STEG delar steget jämnt, 1/64 till 1/16 är fasta avstånd, GLAPP saktar in som en studs och RUSA tätnar mot slutet.", "SPACING: what the gap between the hits looks like. Click = next, shift-click = previous, right-click = STEP. STEP splits the step evenly, 1/64 to 1/16 are fixed gaps, GLAPP slows down like a bounce and RUSH gets tighter towards the end." },
+    { "UPPREPA: klick högt = många slag, lågt = få · dra över steg · scroll = ±1 · högerklick = ett slag", "REPEAT: click high = many hits, low = few · drag across steps · scroll = ±1 · right-click = one hit" },
+    { "AVSTÅND: klick = nästa · skift-klick = förra · scroll = byt · högerklick = STEG", "SPACING: click = next · shift-click = previous · scroll = change · right-click = STEP" },
     // GLAPP XL: TID + KRYP
     { "TID", "TIME" }, { "KRYP", "CREEP" }, { "HEM", "HOME" }, { "RAKT", "STRAIGHT" }, { "TID PÅ", "TIME ON" },
     { "TID: dra staplarna upp för en längre 16-del, ner för en kortare. Takten håller ändå sin längd, bara gunget inuti ändras. Dubbelklick = rak.", "TIME: drag the bars up for a longer 16th, down for a shorter one. The bar keeps its length, only the groove inside changes. Double-click = straight." },

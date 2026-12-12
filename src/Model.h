@@ -169,30 +169,60 @@ constexpr int NSTYLES = 11;
 inline bool isHard (int style) { return style >= SHammare; }
 inline const std::vector<std::string>& styleNames() { static const std::vector<std::string> v { "BUKAREST", "BERLIN", "MIKRODUB", "ORGANISK", "KÖLN", "KLINISK", "RASTER", "HAMMARE", "INDUSTRI", "HYPNOS", "STÖK" }; return v; }
 
+// ---------------------------------------------------------------- UPPREPA (XL 2)
+// Varje steg kan slå 1-8 gånger. AVSTÅND säger hur glappet mellan slagen ser ut.
+// STEG delar steget jämnt (vanlig ratchet). GLAPP: varje glapp längre än det förra,
+// som en studs som tappar fart. RUSA: tvärtom, slagen tätnar mot slutet.
+enum Gap { GapSteg, Gap64, Gap32, Gap32T, Gap16T, Gap16, GapGlapp, GapRusa, NGAP };
+inline const std::vector<std::string>& gapNames() { static const std::vector<std::string> v { "STEG", "1/64", "1/32", "1/32T", "1/16T", "1/16", "GLAPP", "RUSA" }; return v; }
+constexpr int MAXREP = 8;
+// Var upprepning r (0 = första slaget) landar, i kvartsnoter efter stegets början.
+inline double repOffset (int gap, int r, int reps, double stepPpq)
+{
+    if (r <= 0) return 0.0;
+    switch (gap)
+    {
+        case Gap64:  return r * 0.0625;
+        case Gap32:  return r * 0.125;
+        case Gap32T: return r * (1.0 / 12.0);
+        case Gap16T: return r * (1.0 / 6.0);
+        case Gap16:  return r * 0.25;
+        case GapGlapp: { double p = 0.0, d = 0.0625; for (int i = 0; i < r; ++i) { p += d; d *= 1.4; } return p; }
+        case GapRusa:  { double p = 0.0, d = 0.25;   for (int i = 0; i < r; ++i) { p += d; d = d * 0.7 < 1.0 / 48.0 ? 1.0 / 48.0 : d * 0.7; } return p; }
+        default:     return r * stepPpq / (double) (reps < 1 ? 1 : reps);
+    }
+}
+// Längsta möjliga svans för en upprepad not (för motorns bakåtblick)
+constexpr double kMaxRepPpq = 1.8;
+
 // ---------------------------------------------------------------- mönstret
-// Ett steg: velocity (0 = av) och tonhöjd i halvtoner (för BAS/ACKORD).
+// Ett steg: velocity (0 = av), tonhöjd i halvtoner (för BAS/ACKORD),
+// UPPREPA 1-8 och AVSTÅND (XL 2).
 // Lagras packat i en atomic så att GUI och ljudtråd kan dela utan lås.
-struct Step { int vel = 0; int pitch = 0; };
+struct Step { int vel = 0; int pitch = 0; int rep = 1; int gap = GapSteg; };
 
 struct Pattern
 {
-    std::array<std::array<std::atomic<uint16_t>, MAXS>, NT> cell {};
+    std::array<std::array<std::atomic<uint32_t>, MAXS>, NT> cell {};
 
     Pattern() { clear(); }
     void clear() { for (auto& t : cell) for (auto& c : t) c.store (pack ({}), std::memory_order_relaxed); }
 
-    static uint16_t pack (Step s)
+    static uint32_t pack (Step s)
     {
         const int v = s.vel < 0 ? 0 : (s.vel > 127 ? 127 : s.vel);
         const int p = (s.pitch < -24 ? -24 : (s.pitch > 24 ? 24 : s.pitch)) + 64;
-        return (uint16_t) (v | (p << 8));
+        const int r = (s.rep < 1 ? 1 : (s.rep > MAXREP ? MAXREP : s.rep)) - 1;
+        const int g = s.gap < 0 || s.gap >= NGAP ? 0 : s.gap;
+        return (uint32_t) (v | (p << 8) | (r << 16) | (g << 19));
     }
-    static Step unpack (uint16_t c) { return { (int) (c & 0xff), (int) (c >> 8) - 64 }; }
+    static Step unpack (uint32_t c) { return { (int) (c & 0xff), (int) ((c >> 8) & 0xff) - 64, (int) ((c >> 16) & 7) + 1, (int) ((c >> 19) & 7) }; }
 
     Step get (int t, int i) const { return unpack (cell[(size_t) t][(size_t) i].load (std::memory_order_relaxed)); }
     void set (int t, int i, Step s) { cell[(size_t) t][(size_t) i].store (pack (s), std::memory_order_relaxed); }
 
-    // Text: ett spår per rad, "vel:pitch" kommaseparerat. Används i state och presets.
+    // Text: ett spår per rad, "vel:pitch" kommaseparerat (XL 2: "vel:pitch:upprepa:avstånd"
+    // när steget upprepas). Används i state och presets. Gamla projekt läses som förut.
     std::string trackToString (int t) const
     {
         std::string s;
@@ -201,7 +231,13 @@ struct Pattern
             auto st = get (t, i);
             if (i) s += ',';
             s += std::to_string (st.vel);
-            if (st.pitch != 0) { s += ':'; s += std::to_string (st.pitch); }
+            if (st.rep != 1 || st.gap != GapSteg)
+            {
+                s += ':'; s += std::to_string (st.pitch);
+                s += ':'; s += std::to_string (st.rep);
+                s += ':'; s += std::to_string (st.gap);
+            }
+            else if (st.pitch != 0) { s += ':'; s += std::to_string (st.pitch); }
         }
         return s;
     }
@@ -216,9 +252,16 @@ struct Pattern
             Step st;
             if (! tok.empty())
             {
-                size_t colon = tok.find (':');
-                st.vel = std::atoi (tok.substr (0, colon).c_str());
-                if (colon != std::string::npos) st.pitch = std::atoi (tok.substr (colon + 1).c_str());
+                int f[4] { 0, 0, 1, 0 }, k = 0;
+                size_t a = 0;
+                while (k < 4)
+                {
+                    const size_t b = tok.find (':', a);
+                    f[k++] = std::atoi (tok.substr (a, b == std::string::npos ? std::string::npos : b - a).c_str());
+                    if (b == std::string::npos) break;
+                    a = b + 1;
+                }
+                st.vel = f[0]; st.pitch = f[1]; st.rep = k > 2 ? f[2] : 1; st.gap = k > 3 ? f[3] : GapSteg;
             }
             set (t, i++, st);
             if (comma == std::string::npos) break;

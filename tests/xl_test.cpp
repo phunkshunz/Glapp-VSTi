@@ -237,6 +237,59 @@ int main()
         for (auto& ev : all) CHECK (ev.vel >= 1 && ev.vel <= 127 && ev.note >= 0 && ev.note <= 127);
     }
 
+    // UPPREPA + AVSTÅND (XL 2)
+    {
+        Pattern rp;
+        Engine re; re.pat = &rp;
+        for (int t = 0; t < NT; ++t) { re.tr[(size_t) t].mute = true; re.tr[(size_t) t].role = roleOf (t); }
+        re.g.interlock = false; re.g.glitch = 0.0f; re.g.human = 0.0f;
+        auto& c = re.tr[RPerk1]; c.mute = false; c.length = 16; c.div = D16; c.note = 39; c.drag = 0.0f;
+        // packning och text tål alla värden
+        for (int rep = 1; rep <= MAXREP; ++rep)
+            for (int gp = 0; gp < NGAP; ++gp)
+            {
+                rp.set (RPerk1, 3, { 90, -5, rep, gp });
+                const auto s = rp.get (RPerk1, 3);
+                CHECK (s.vel == 90 && s.pitch == -5 && s.rep == rep && s.gap == gp);
+                Pattern cp; cp.trackFromString (RPerk1, rp.trackToString (RPerk1));
+                const auto s2 = cp.get (RPerk1, 3);
+                CHECK (s2.vel == 90 && s2.pitch == -5 && s2.rep == rep && s2.gap == gp);
+            }
+        // gammalt format läses som förut
+        { Pattern op; op.trackFromString (0, "100,0,64:3"); CHECK (op.get (0, 2).pitch == 3 && op.get (0, 2).rep == 1 && op.get (0, 2).gap == GapSteg); }
+        rp.clear();
+        rp.set (RPerk1, 0, { 100, 0, 1, GapSteg });
+        CHECK (bars (re, 0, 1).size() == 1);
+        for (int gp = 0; gp < NGAP; ++gp)
+        {
+            rp.set (RPerk1, 0, { 100, 0, 5, gp });
+            const auto v = bars (re, 0, 1);
+            CHECK (v.size() == 5);
+            for (size_t i = 1; i < v.size(); ++i) { CHECK (v[i].ppq > v[i - 1].ppq); CHECK (v[i].vel <= v[i - 1].vel); }
+            for (size_t i = 0; i < v.size(); ++i) CHECK (std::abs (v[i].ppq - repOffset (gp, (int) i, 5, 0.25)) < 1e-9);
+        }
+        // GLAPP: glappen växer. RUSA: glappen krymper.
+        {
+            rp.set (RPerk1, 0, { 100, 0, 6, GapGlapp });
+            auto v = bars (re, 0, 1);
+            CHECK ((v[2].ppq - v[1].ppq) > (v[1].ppq - v[0].ppq) && (v[5].ppq - v[4].ppq) > (v[4].ppq - v[3].ppq));
+            rp.set (RPerk1, 0, { 100, 0, 6, GapRusa });
+            v = bars (re, 0, 1);
+            CHECK ((v[2].ppq - v[1].ppq) < (v[1].ppq - v[0].ppq));
+        }
+        // längsta svansen ryms i bakåtblicken: 8 x 1/16 från sista steget i takten, sett i blockets mitt
+        {
+            rp.clear();
+            rp.set (RPerk1, 15, { 100, 0, 8, Gap16 });
+            std::vector<NoteEv> all, chunked;
+            re.collect (0.0, 16.0, all);
+            for (double pos = 0.0; pos < 16.0; pos += 0.01) re.collect (pos, std::min (16.0, pos + 0.01), chunked);
+            CHECK (all.size() == chunked.size());
+            CHECK (all.size() == 4 * 8);
+            std::printf ("UPPREPA: 8 x 1/16 från steg 16 ger %zu noter på 4 takter (block = svep)\n", all.size());
+        }
+    }
+
     // XL-presets: alla stilar ger giltiga värden, och samma preset blir alltid samma
     {
         int forms[4] = { 0, 0, 0, 0 }, progs = 0;

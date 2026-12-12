@@ -535,6 +535,9 @@ public:
         int reps = (evBeat && c.event == ERatchet) ? 3 : (studs ? studsCount() : 1);
         if (stutter && c.role != RKick) reps = clampv ((int) std::lround (step / 0.0625), 2, 8);
         if (bakl && c.role != RKick) reps = 3;
+        // UPPREPA (XL 2): stegets egna slag. Händelser och stök går före.
+        const bool stegRep = reps == 1 && ! studs && st.rep > 1;
+        if (stegRep) reps = clampv (st.rep, 2, MAXREP);
         // FÖLJD flyttar spår i tonart; NEDVÄXLING drar ner dem stegvis genom sista slaget
         int pitch = st.pitch + (c.inKey ? progShift (bar) : 0);
         if (glz == GNedvaxling && c.inKey) pitch -= 1 + (int) (beatPos * 4.0);
@@ -579,6 +582,15 @@ public:
                 v = std::max (1, (int) std::lround ((double) vel * bv[r]));
                 gg = std::min (gate, step / 3.0 * 0.8);
             }
+            else if (stegRep)
+            {
+                // UPPREPA: glappet mellan slagen enligt AVSTÅND, varje slag lite svagare
+                const double a = repOffset (st.gap, r, reps, step);
+                const double nxt = repOffset (st.gap, r + 1, reps, step);
+                p = placera (nom, a, off);
+                v = std::max (1, (int) std::lround ((double) vel * std::max (0.4, 1.0 - 0.08 * r)));
+                gg = std::min (gate, std::max (0.01, (nxt - a) * 0.8));
+            }
             else
             {
                 p = placera (nom, (double) r * step / 3.0, off);
@@ -594,7 +606,7 @@ public:
     }
 
     // Hur långt bakåt vi måste titta: största möjliga förskjutning + FLYTTA + ratchet/studs.
-    double maxLookPpq() const { return msToPpq ((g.kryp > 0.0f ? 270.0 : 260.0) * std::max (1.0, tempoScale())) + 0.125 + 1.5 + (g.tidPa ? 1.6 : 0.0); }
+    double maxLookPpq() const { return msToPpq ((g.kryp > 0.0f ? 270.0 : 260.0) * std::max (1.0, tempoScale())) + 0.125 + std::max (1.5, kMaxRepPpq) + (g.tidPa ? 1.6 : 0.0); }
 
     // Arbetsminne för collect, reserverat en gång så att ljudtråden aldrig allokerar.
     Engine() { scratch.reserve (1024); }

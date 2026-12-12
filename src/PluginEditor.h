@@ -78,6 +78,8 @@ private:
     // RIFF & STÖK: ackordföljd, arpeggio och slide på valt spår, glitch
     ParamCombo foljBox, foljTakt, arpBox, glitchLage;
     MiniKnob slideKnob, glitchKnob;
+    // RITA (XL 2): SLAG, UPPREPA eller AVSTÅND i stegen
+    juce::TextButton ritaSlag { "SLAG" }, ritaUpp { "UPPREPA" }, ritaAvst { juce::String::fromUTF8 ("AVSTÅND") };
     int bank = 0;
     void setBank (int b);
     // TID + KRYP (samma motor som KUGGE)
@@ -91,7 +93,7 @@ private:
     bool viewPlaying = false;
 #endif
 #if GLAPP_XL
-    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 1.2" };
+    AboutOverlay about { "GLAPP XL", utf8 ("16 spår, egen låtmotor, mikrosläp och fasdrift") + " · XL 2.0" };
 #else
     AboutOverlay about { "GLAPP", utf8 ("MIDI-maskin för mikrosläp och fasdrift") + " · v2.1" };
 #endif

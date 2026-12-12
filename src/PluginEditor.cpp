@@ -64,6 +64,8 @@ public:
     void setView (const Engine& e, double ppq, bool isPlaying)
     {
         len = e.length (t);
+        stepDiv = e.tr[(size_t) t].div;
+        lage = proc.ritaLage.load();
         playing = isPlaying;
         head = headPos (e, t, ppq);
         const double sm = stepMs (e, t);
@@ -95,7 +97,32 @@ public:
                 const float ox = c.getX() + juce::jlimit (0.0f, 1.0f, offs[(size_t) i]) * cw;
                 g.setColour (mh::Form::ink());
                 g.fillRect (juce::Rectangle<float> (ox, c.getY() - 3.0f, 1.5f, 3.0f));
-                if (st.pitch != 0 && cw > 11.0f)
+                // UPPREPA: små streck där slagen landar inne i steget
+                if (st.rep > 1)
+                {
+                    const double sp = divPpq (stepDiv);
+                    g.setColour (mh::Form::accent());
+                    for (int k = 0; k < st.rep; ++k)
+                    {
+                        const float fx = (float) juce::jlimit (0.0, 1.0, repOffset (st.gap, k, st.rep, sp) / sp);
+                        g.fillRect (juce::Rectangle<float> (c.getX() + fx * (cw - 3.0f), c.getY(), 2.0f, 4.0f));
+                    }
+                }
+                if (lage == 1 && st.rep > 1 && cw > 11.0f)
+                {
+                    g.setColour (mh::Form::bg());
+                    g.setFont (mh::Form::mono (9.0f));
+                    g.drawText ("x" + juce::String (st.rep), bar.toNearestInt(), juce::Justification::centredTop, false);
+                }
+                else if (lage == 2 && st.rep > 1 && cw > 11.0f)
+                {
+                    g.setColour (mh::Form::bg());
+                    g.setFont (mh::Form::mono (cw > 30.0f ? 8.5f : 7.0f));
+                    auto nm = U (gapNames()[(size_t) juce::jlimit (0, NGAP - 1, st.gap)].c_str());
+                    if (cw < 30.0f) nm = nm.substring (0, nm.startsWith ("1/") ? 4 : 2);
+                    g.drawText (nm, bar.toNearestInt(), juce::Justification::centredTop, false);
+                }
+                else if (st.pitch != 0 && cw > 11.0f)
                 {
                     g.setColour (mh::Form::bg());
                     g.setFont (mh::Form::mono (8.5f));
@@ -119,11 +146,33 @@ public:
         return juce::jlimit (0, len - 1, (int) (p.x / cw));
     }
 
+    // UPPREPA-läget: höjden i rutan = antal slag (botten 1, toppen 8)
+    int repAtY (float y) const { return juce::jlimit (1, MAXREP, 1 + (int) ((1.0f - y / (float) juce::jmax (1, getHeight())) * (float) MAXREP)); }
+
     void mouseDown (const juce::MouseEvent& e) override
     {
+        lage = proc.ritaLage.load();
         const int i = cellAt (e.position);
         auto st = proc.pattern.get (t, i);
-        if (e.mods.isPopupMenu()) { st.vel = 0; st.pitch = 0; }
+        dragCell = -1;
+        if (lage == 1 || lage == 2)
+        {
+            // UPPREPA / AVSTÅND: bara steg som är på. Högerklick = tillbaka till ett slag / STEG.
+            if (st.vel <= 0) return;
+            if (lage == 1) st.rep = e.mods.isPopupMenu() ? 1 : repAtY (e.position.y);
+            else if (e.mods.isPopupMenu()) st.gap = GapSteg;
+            else
+            {
+                st.gap = (st.gap + (e.mods.isShiftDown() ? NGAP - 1 : 1)) % NGAP;
+                if (st.rep < 2) st.rep = 3;   // ett avstånd hörs först när steget upprepas
+            }
+            proc.setStep (t, i, st);
+            dragCell = lage == 1 && ! e.mods.isPopupMenu() ? i : -1;
+            proc.currentPreset.store (-1);
+            repaint();
+            return;
+        }
+        if (e.mods.isPopupMenu()) { st.vel = 0; st.pitch = 0; st.rep = 1; st.gap = GapSteg; }
         else if (e.mods.isShiftDown()) st.vel = 30;
         else st.vel = st.vel > 0 ? 0 : 100;
         proc.setStep (t, i, st);
@@ -135,6 +184,18 @@ public:
 
     void mouseDrag (const juce::MouseEvent& e) override
     {
+        if (lage == 1)
+        {
+            // dra över flera steg: alla får samma antal slag
+            const int i = cellAt (e.position);
+            auto st = proc.pattern.get (t, i);
+            if (dragCell < 0 || st.vel <= 0) return;
+            st.rep = repAtY (e.position.y);
+            proc.setStep (t, i, st);
+            repaint();
+            return;
+        }
+        if (lage == 2) return;
         if (dragCell < 0 || dragStartVel == 0) return;
         auto st = proc.pattern.get (t, dragCell);
         st.vel = juce::jlimit (1, 127, dragStartVel - e.getDistanceFromDragStartY());
@@ -149,7 +210,10 @@ public:
         const int i = cellAt (e.position);
         auto st = proc.pattern.get (t, i);
         if (st.vel == 0) return;
-        st.pitch = juce::jlimit (-24, 24, st.pitch + (w.deltaY > 0 ? 1 : -1));
+        const int d = w.deltaY > 0 ? 1 : -1;
+        if (lage == 1) st.rep = juce::jlimit (1, MAXREP, st.rep + d);
+        else if (lage == 2) { st.gap = (st.gap + d + NGAP) % NGAP; if (st.rep < 2) st.rep = 3; }
+        else st.pitch = juce::jlimit (-24, 24, st.pitch + d);
         proc.setStep (t, i, st);
         repaint();
     }
@@ -158,6 +222,8 @@ private:
     GlappProcessor& proc;
     int t;
     int len = 16;
+    int stepDiv = D16;
+    int lage = 0;   // ritläge, läses från processorn
     double head = 0.0;
     bool playing = false;
     std::array<float, MAXS> offs {};
@@ -458,6 +524,26 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     glitchKnob.setAccent (sodium);
     for (auto* c : std::initializer_list<juce::Component*> { &foljBox, &foljTakt, &arpBox, &slideKnob, &glitchKnob, &glitchLage }) addAndMakeVisible (*c);
 
+    // RITA (XL 2): vad musen gör i stegen
+    {
+        juce::TextButton* rb[] = { &ritaSlag, &ritaUpp, &ritaAvst };
+        for (int i = 0; i < 3; ++i)
+        {
+            rb[i]->setClickingTogglesState (true);
+            rb[i]->setRadioGroupId (4711);
+            rb[i]->setColour (juce::TextButton::buttonOnColourId, sodiumDk);
+            rb[i]->setToggleState (proc.ritaLage.load() == i, juce::dontSendNotification);
+            rb[i]->onClick = [this, i] { proc.ritaLage.store (i); repaint(); };
+            addAndMakeVisible (*rb[i]);
+        }
+        ritaSlag.setButtonText (U ("SLAG"));
+        ritaUpp.setButtonText (U ("UPPREPA"));
+        ritaAvst.setButtonText (U ("AVSTÅND"));
+        ritaSlag.setTooltip (U ("SLAG: rita stegen som vanligt. Klick = på/av, dra = velocity, scroll = tonhöjd."));
+        ritaUpp.setTooltip (U ("UPPREPA: varje steg kan slå 1–8 gånger. Klicka högt i rutan för många slag, lågt för få. Dra över flera steg. Scroll = ett slag mer eller mindre. Högerklick = ett slag igen."));
+        ritaAvst.setTooltip (U ("AVSTÅND: hur glappet mellan slagen ser ut. Klick = nästa, skift-klick = förra, högerklick = STEG. STEG delar steget jämnt, 1/64 till 1/16 är fasta avstånd, GLAPP saktar in som en studs och RUSA tätnar mot slutet."));
+    }
+
     tidRemsa = std::make_unique<TidRemsa> (proc);
     tidRemsa->setTooltip (U ("TID: dra staplarna upp för en längre 16-del, ner för en kortare. Takten håller ändå sin längd, bara gunget inuti ändras. Dubbelklick = rak."));
     tidPaBtn.attach (s, "tidpa");
@@ -586,7 +672,13 @@ void GlappPanel::paint (juce::Graphics& g)
     label (g, { kit.getX(), kit.getY() - 13, 110, 12 }, "KIT");
     label (g, { tonart.getX(), tonart.getY() - 13, 58, 12 }, U ("TONART"));
     label (g, { skala.getX(), skala.getY() - 13, 94, 12 }, U ("SKALA"));
-    drawPanel (g, shopArea, U ("VERKSTAD  ·  ") + U (trackName (selected)), U ("klick = på/av · dra = velocity · scroll = tonhöjd · shift = spöknot · högerklick = rensa steg"));
+    {
+        const int rl = proc.ritaLage.load();
+        const char* hint = rl == 1 ? "UPPREPA: klick högt = många slag, lågt = få · dra över steg · scroll = ±1 · högerklick = ett slag"
+                         : rl == 2 ? "AVSTÅND: klick = nästa · skift-klick = förra · scroll = byt · högerklick = STEG"
+                                   : "klick = på/av · dra = velocity · scroll = tonhöjd · shift = spöknot · högerklick = rensa steg";
+        drawPanel (g, shopArea, U ("VERKSTAD  ·  ") + U (trackName (selected)), U (hint));
+    }
 
     label (g, { stil.getX(), stil.getY() - 13, 120, 12 }, "STIL");
     label (g, { presetBtn.getX(), presetBtn.getY() - 13, 120, 12 }, "PRESET");
@@ -605,6 +697,7 @@ void GlappPanel::paint (juce::Graphics& g)
     label (g, { foljTakt.getX(), foljTakt.getY() - 12, 80, 11 }, U ("TAKTER"));
     label (g, { arpBox.getX(), arpBox.getY() - 12, 140, 11 }, "ARP  ·  " + U (trackName (selected)));
     label (g, { glitchLage.getX(), glitchLage.getY() - 12, 120, 11 }, U ("GLITCH LÄGE"));
+    label (g, { ritaSlag.getX(), ritaSlag.getY() - 12, 160, 11 }, U ("RITA I STEGEN"));
     g.setColour (mh::Form::hair());
     g.fillRect (tidArea.withHeight (1));
 #endif
@@ -800,6 +893,14 @@ void GlappPanel::resized()
         glitchKnob.setBounds (a.getX(), riffArea.getY() + 2, 48, 40);
         a.removeFromLeft (54);
         glitchLage.setBounds (row (a, 118));
+        // RITA längst till höger
+        auto rr = a.removeFromRight (juce::jmin (a.getWidth(), 210)).withHeight (22);
+        const int bw = rr.getWidth() / 3;
+        ritaSlag.setBounds (rr.removeFromLeft (bw - 2));
+        rr.removeFromLeft (2);
+        ritaUpp.setBounds (rr.removeFromLeft (bw));
+        rr.removeFromLeft (2);
+        ritaAvst.setBounds (rr);
     }
     r.removeFromBottom (4);
     tidArea = r.removeFromBottom (56);

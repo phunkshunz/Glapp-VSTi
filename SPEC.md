@@ -18,6 +18,7 @@ Andra groove-generatorer slumpar *vilka* noter som spelas. GLAPP bestämmer *nä
 - **TOMRUM:** stryker slag deterministiskt (hash, salt 7). Sannolikhet = TOMRUM × rollvikt × 0,8 (KICK 0, RIM 0,35, HAT 1, PERK 0,8, KLICK 0,9, BAS 0,45, ACKORD 0,6). Spöknoter (vel < 60) × 1,35, slag på fjärdedel × 0,5, tak 92 %.
 - **STUDS:** händelse som ger 5 slag på 0 / 0,62 / 1,0 / 1,24 / 1,39 steg, velocity 100/72/52/37/26 %.
 - **INTERLOCK:** jämför spårets nominella tid mot alla spår med lägre nummer. Kicken påverkas aldrig.
+- **UPPREPA + AVSTÅND (XL 2.0):** varje steg slår 1–8 gånger. AVSTÅND: STEG (steget delas jämnt), 1/64, 1/32, 1/32T, 1/16T, 1/16 (fasta, kan gå förbi steget), GLAPP (glappen växer ×1,4 från 1/64), RUSA (krymper ×0,7 från 1/16). Varje upprepning −8 % velocity (minst 40 %). Händelser och glitch går före. Sparas som "vel:pitch:upprepa:avstånd".
 - **Noter:** note on + note off efter NOTLÄNGD × steg. Samma ton som redan ljuder släpps först. Stopp och hopp släpper allt.
 
 ## Spår

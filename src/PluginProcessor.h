@@ -68,6 +68,7 @@ public:
 #endif
     std::array<std::atomic<int>, gl::NT> uiHits {};
     std::atomic<int> currentPreset { -1 };
+    std::atomic<int> ritaLage { 0 };    // XL 2: vad musen ritar i stegen (0 SLAG, 1 UPPREPA, 2 AVSTÅND). Sparas inte.
     std::atomic<int> navStatus { 0 };   // NAV: 0 av, 1 väntar på BETONG, 2 hör BETONG
     std::atomic<bool> uiSong { false };  // XL: låtmotorn är på (för tidslinjen)
 
