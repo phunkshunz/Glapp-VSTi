@@ -10,6 +10,10 @@ inline constexpr Par kOrdlista[] =
     // GLAPP XL 2: UPPREPA + AVSTÅND
     { "SLAG", "HITS" }, { "UPPREPA", "REPEAT" }, { "AVSTÅND", "SPACING" }, { "RITA I STEGEN", "DRAW IN STEPS" },
     { "STEG", "STEP" }, { "RUSA", "RUSH" },
+    { "ERSÄTT", "REPLACE" }, { "EUKLID", "EUCLID" }, { "ROTERA", "ROTATE" },
+    { "EUKLID: slagen sprids så jämnt det går över spårets längd. ERSÄTT = bara de euklidiska slagen, PLUS = ditt mönster och de euklidiska, MASK = bara de slag i ditt mönster som också är euklidiska. Ram och prick = slag från EUKLID.", "EUCLID: the hits are spread as evenly as possible over the track's length. REPLACE = only the Euclidean hits, PLUS = your pattern and the Euclidean ones, MASK = only the hits in your pattern that are also Euclidean. Frame and dot = hit from EUCLID." },
+    { "Hur många slag EUKLID sprider ut över spårets längd.", "How many hits EUCLID spreads over the track's length." },
+    { "Vrider de euklidiska slagen ett steg i taget. Automatisera för mönster som vandrar.", "Turns the Euclidean hits one step at a time. Automate it for patterns that wander." },
     { "SLAG: rita stegen som vanligt. Klick = på/av, dra = velocity, scroll = tonhöjd.", "HITS: draw the steps as usual. Click = on/off, drag = velocity, scroll = pitch." },
     { "UPPREPA: varje steg kan slå 1–8 gånger. Klicka högt i rutan för många slag, lågt för få. Dra över flera steg. Scroll = ett slag mer eller mindre. Högerklick = ett slag igen.", "REPEAT: every step can hit 1–8 times. Click high in the cell for many hits, low for few. Drag across several steps. Scroll = one hit more or less. Right-click = one hit again." },
     { "AVSTÅND: hur glappet mellan slagen ser ut. Klick = nästa, skift-klick = förra, högerklick = STEG. STEG delar steget jämnt, 1/64 till 1/16 är fasta avstånd, GLAPP saktar in som en studs och RUSA tätnar mot slutet.", "SPACING: what the gap between the hits looks like. Click = next, shift-click = previous, right-click = STEP. STEP splits the step evenly, 1/64 to 1/16 are fixed gaps, GLAPP slows down like a bounce and RUSH gets tighter towards the end." },

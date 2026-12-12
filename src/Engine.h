@@ -310,13 +310,34 @@ public:
         return mod (bar, eb) == eb - 1;
     }
 
+    // Steget som det faktiskt spelas: mönstret, med EUKLID (XL 2) ovanpå.
+    Step effStep (int t, int idx) const
+    {
+        Step st = pat->get (t, idx);
+        const auto& c = tr[(size_t) t];
+        if (c.eukl == EuAv) return st;
+        const int len = length (t);
+        const bool hit = euclidHit (idx, clampv (c.euSlag, 0, len), len, c.euRot);
+        // första euklidiska slaget i varvet får accent, resten lite lägre
+        int first = -1;
+        if (hit && st.vel <= 0) for (int i = 0; i < len; ++i) if (euclidHit (i, clampv (c.euSlag, 0, len), len, c.euRot)) { first = i; break; }
+        const int euVel = idx == first ? 112 : 88;
+        switch (c.eukl)
+        {
+            case EuErsatt: if (! hit) return {}; if (st.vel <= 0) st = { euVel, 0, 1, GapSteg }; return st;
+            case EuPlus:   if (hit && st.vel <= 0) st = { euVel, 0, 1, GapSteg }; return st;
+            case EuMask:   return hit ? st : Step {};
+            default:       return st;
+        }
+    }
+
     // Grundträff: mönster + CHANS + händelser som tar bort noter. Ingen tidsförskjutning.
     bool baseHit (int t, int64_t n, Step& st) const
     {
         const auto& c = tr[(size_t) t];
         if (c.mute || pat == nullptr) return false;
         const double ppq = (double) n * divPpq (c.div);
-        st = pat->get (t, stepIndex (t, n));
+        st = effStep (t, stepIndex (t, n));
         if (st.vel <= 0) return false;
         if (song.on && ! songActive (t, barOf (ppq))) return false;
         if (c.chance < 0.999f && hash01 (g.seed, t, n, 1) >= (double) c.chance) return false;
@@ -651,7 +672,7 @@ public:
         if (c.inertia > 0.0f)
         {
             int k = 0;
-            while (k < 4 && k < len - 1 && pat->get (t, mod (idx - 1 - k, len)).vel > 0) ++k;
+            while (k < 4 && k < len - 1 && effStep (t, mod (idx - 1 - k, len)).vel > 0) ++k;
             ms += (double) c.inertia * inertiaMs (k);
         }
         return clampv (ms * (double) g.slap, 0.0, 250.0) * tempoScale();

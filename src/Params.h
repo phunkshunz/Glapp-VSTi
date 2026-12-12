@@ -62,6 +62,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "arp"), 1 }, pre + "ARP", toSA (arpNames()), 0));
         L.add (std::make_unique<AudioParameterFloat> (ParameterID { tid (t, "slide"), 1 }, pre + "SLIDE", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
                                                       AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
+        // XL 2: EUKLID per spår
+        L.add (std::make_unique<AudioParameterChoice> (ParameterID { tid (t, "eukl"), 1 }, pre + "EUKLID", toSA (euklNames()), 0));
+        L.add (std::make_unique<AudioParameterInt> (ParameterID { tid (t, "euslag"), 1 }, pre + "EUKLID SLAG", 0, MAXS, 5));
+        L.add (std::make_unique<AudioParameterInt> (ParameterID { tid (t, "eurot"), 1 }, pre + "EUKLID ROTERA", 0, MAXS - 1, 0));
 #endif
     }
     // TONART och SKALA: NOT + FRI = som förut

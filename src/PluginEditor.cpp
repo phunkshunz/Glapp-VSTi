@@ -70,6 +70,16 @@ public:
         head = headPos (e, t, ppq);
         const double sm = stepMs (e, t);
         for (int i = 0; i < len; ++i) offs[(size_t) i] = (float) (e.staticOffsetMs (t, i) / sm);
+        // EUKLID (XL 2): vad som faktiskt spelas, ovanpå mönstret
+        eukl = e.tr[(size_t) t].eukl;
+        for (int i = 0; i < len; ++i)
+        {
+            const auto own = proc.pattern.get (t, i);
+            const auto eff = eukl != EuAv && e.pat != nullptr ? e.effStep (t, i) : own;
+            euGen[(size_t) i] = eff.vel > 0 && own.vel <= 0;    // slaget kommer från EUKLID
+            ghost[(size_t) i] = own.vel > 0 && eff.vel <= 0;    // mönstrets slag som EUKLID tar bort
+            euVel[(size_t) i] = eff.vel;
+        }
         repaint();
     }
 
@@ -87,7 +97,25 @@ public:
             g.setColour (beat ? mh::Form::cell() : mh::Form::raised());
             g.fillRect (c);
             const auto st = proc.pattern.get (t, i);
-            if (st.vel > 0)
+            if (eukl != EuAv && euGen[(size_t) i])
+            {
+                // euklidiskt slag: ram i spårets färg och en prick, så att det syns att det inte är ritat
+                const float h = c.getHeight() * (0.18f + 0.82f * (float) euVel[(size_t) i] / 127.0f);
+                auto bar = c.withTop (c.getBottom() - h);
+                g.setColour (col.withAlpha (0.28f));
+                g.fillRect (bar);
+                g.setColour (col.withAlpha (0.95f));
+                g.drawRect (bar, 1.2f);
+                g.fillEllipse (c.getCentreX() - 2.0f, c.getY() + 3.0f, 4.0f, 4.0f);
+            }
+            if (st.vel > 0 && eukl != EuAv && ghost[(size_t) i])
+            {
+                // mönstrets slag som EUKLID tystar: bara en svag skugga
+                const float h = c.getHeight() * (0.18f + 0.82f * (float) st.vel / 127.0f);
+                g.setColour (col.withAlpha (0.16f));
+                g.fillRect (c.withTop (c.getBottom() - h));
+            }
+            else if (st.vel > 0)
             {
                 const float h = c.getHeight() * (0.18f + 0.82f * (float) st.vel / 127.0f);
                 auto bar = c.withTop (c.getBottom() - h);
@@ -224,6 +252,9 @@ private:
     int len = 16;
     int stepDiv = D16;
     int lage = 0;   // ritläge, läses från processorn
+    int eukl = EuAv;
+    std::array<bool, MAXS> euGen {}, ghost {};
+    std::array<int, MAXS> euVel {};
     double head = 0.0;
     bool playing = false;
     std::array<float, MAXS> offs {};
@@ -559,6 +590,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     krypHem.setTooltip (U ("HEM: allt som krupit går tillbaka och börjar krypa om från den här takten."));
     krypHem.onClick = [this] { proc.krypHem(); };
     for (auto* c : std::initializer_list<juce::Component*> { tidRemsa.get(), &tidPaBtn, &tidSlump, &tidRak, &krypKnob, &krypHem }) addAndMakeVisible (*c);
+    for (auto* c : std::initializer_list<juce::Component*> { &euklBox, &euSlagKnob, &euRotKnob }) addAndMakeVisible (*c);
 #endif
 
     addChildComponent (about);
@@ -600,6 +632,14 @@ void GlappPanel::selectLane (int t)
     slideKnob.attach (s, tid (t, "slide"), "SLIDE");
     slideKnob.slider.setTooltip (U ("Chans att noten glider in i nästa: noten hänger kvar över nästa slag. SYRA, GRUND och andra 303-maskiner glider då, precis som en acidbas."));
     slideKnob.setAccent (ArmColours::lane (t));
+    euklBox.attach (s, tid (t, "eukl"));
+    euklBox.setTooltip (U ("EUKLID: slagen sprids så jämnt det går över spårets längd. ERSÄTT = bara de euklidiska slagen, PLUS = ditt mönster och de euklidiska, MASK = bara de slag i ditt mönster som också är euklidiska. Ram och prick = slag från EUKLID."));
+    euSlagKnob.attach (s, tid (t, "euslag"), "SLAG");
+    euSlagKnob.slider.setTooltip (U ("Hur många slag EUKLID sprider ut över spårets längd."));
+    euRotKnob.attach (s, tid (t, "eurot"), "ROTERA");
+    euRotKnob.slider.setTooltip (U ("Vrider de euklidiska slagen ett steg i taget. Automatisera för mönster som vandrar."));
+    for (auto* k : { &euSlagKnob, &euRotKnob }) k->setAccent (ArmColours::lane (t));
+    repaint (tidArea);
 #endif
     takt.setTooltip (U ("Stegets längd. Trioler (T) skaver mot raka spår."));
     orbit.setTooltip (U ("Rörelse över tid. STEG +/− vrider mönstret ett steg, GLID låter släppet andas fram och tillbaka."));
@@ -698,6 +738,7 @@ void GlappPanel::paint (juce::Graphics& g)
     label (g, { arpBox.getX(), arpBox.getY() - 12, 140, 11 }, "ARP  ·  " + U (trackName (selected)));
     label (g, { glitchLage.getX(), glitchLage.getY() - 12, 120, 11 }, U ("GLITCH LÄGE"));
     label (g, { ritaSlag.getX(), ritaSlag.getY() - 12, 160, 11 }, U ("RITA I STEGEN"));
+    label (g, { euklBox.getX(), euklBox.getY() - 12, 160, 11 }, U ("EUKLID") + "  ·  " + U (trackName (selected)));
     g.setColour (mh::Form::hair());
     g.fillRect (tidArea.withHeight (1));
 #endif
@@ -911,6 +952,15 @@ void GlappPanel::resized()
         auto kr = a.removeFromRight (100);
         krypKnob.setBounds (kr.removeFromLeft (52));
         krypHem.setBounds (kr.withSizeKeepingCentre (44, 22));
+        a.removeFromRight (12);
+        // EUKLID för valt spår (XL 2)
+        {
+            auto eu = a.removeFromRight (184);
+            euRotKnob.setBounds (eu.removeFromRight (46));
+            euSlagKnob.setBounds (eu.removeFromRight (46));
+            eu.removeFromRight (4);
+            euklBox.setBounds (eu.withTrimmedTop (16).withHeight (22));
+        }
         a.removeFromRight (12);
         tidRak.setBounds (a.removeFromRight (56).withSizeKeepingCentre (56, 22));
         a.removeFromRight (4);

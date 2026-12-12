@@ -290,6 +290,37 @@ int main()
         }
     }
 
+    // EUKLID per spår (XL 2)
+    {
+        Pattern ep;
+        Engine ee; ee.pat = &ep;
+        for (int t = 0; t < NT; ++t) { ee.tr[(size_t) t].mute = true; ee.tr[(size_t) t].role = roleOf (t); }
+        ee.g.interlock = false; ee.g.glitch = 0.0f; ee.g.human = 0.0f;
+        auto& c = ee.tr[RPerk2]; c.mute = false; c.length = 16; c.div = D16; c.note = 40;
+        auto count = [&] { return (int) bars (ee, 0, 1).size(); };
+        ep.set (RPerk2, 0, { 100 }); ep.set (RPerk2, 1, { 100 }); ep.set (RPerk2, 2, { 100, 3, 3, Gap32 });
+        c.eukl = EuAv; CHECK (count() == 3 + 2);   // steg 3 slår 3 gånger
+        c.eukl = EuErsatt; c.euSlag = 5; c.euRot = 0;
+        CHECK (count() == 5);
+        for (int i = 0; i < 16; ++i) CHECK ((ee.effStep (RPerk2, i).vel > 0) == euclidHit (i, 5, 16, 0));
+        c.eukl = EuPlus;
+        { int n = 0; for (int i = 0; i < 16; ++i) n += (ep.get (RPerk2, i).vel > 0 || euclidHit (i, 5, 16, 0)); CHECK ((int) ee.effStep (RPerk2, 0).vel > 0); CHECK (n >= 5); }
+        c.eukl = EuMask;
+        for (int i = 0; i < 16; ++i) CHECK ((ee.effStep (RPerk2, i).vel > 0) == (ep.get (RPerk2, i).vel > 0 && euclidHit (i, 5, 16, 0)));
+        // rotation flyttar slagen, och slag fler än längden blir alla steg
+        c.eukl = EuErsatt; c.euRot = 3;
+        for (int i = 0; i < 16; ++i) CHECK ((ee.effStep (RPerk2, i).vel > 0) == euclidHit (i, 5, 16, 3));
+        c.euSlag = 40; CHECK (count() >= 16);
+        c.euSlag = 0; CHECK (count() == 0);
+        // udda längd: 7 slag på 13 steg, block = svep
+        c.length = 13; c.euSlag = 7; c.euRot = 2;
+        std::vector<NoteEv> all, chunked;
+        ee.collect (0.0, 32.0, all);
+        for (double pos = 0.0; pos < 32.0; pos += 0.37) ee.collect (pos, std::min (32.0, pos + 0.37), chunked);
+        CHECK (all.size() == chunked.size());
+        std::printf ("EUKLID: 7/13 ger %zu noter på 8 takter, block = svep\n", all.size());
+    }
+
     // XL-presets: alla stilar ger giltiga värden, och samma preset blir alltid samma
     {
         int forms[4] = { 0, 0, 0, 0 }, progs = 0;

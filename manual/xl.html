@@ -44,6 +44,7 @@
   <li><strong>PROGRESSION</strong> (FÖLJD): dark minor chord progressions for every track in key.</li>
   <li><strong>ARP</strong> and <strong>SLIDE</strong> per track. Slide makes SYRA, GRUND and other 303 machines glide.</li>
   <li><strong>GLITCH</strong>: stutter, roll, reverse, fill, hole and downshift, placed on the last beat of a phrase.</li>
+  <li><strong>EUCLID per track</strong> (EUKLID, new in 2.0): spread any number of hits evenly over a track, rotate them, and mix them with your own pattern.</li>
   <li><strong>REPEAT and SPACING</strong> (UPPREPA, AVSTÅND, new in 2.0): every step can hit 1–8 times, with its own gap between the hits.</li>
   <li><strong>550 XL presets</strong> that set the song form, the mess and the riffs for each style.</li>
 </ul>
@@ -124,6 +125,19 @@
   </tbody>
 </table>
 <p>Small orange marks at the top of a step show where its hits land. Each repeat is a little softer than the one before. Events and glitch win over a step's own repeats, so a STUTTER or RATCHET still sounds the same. Repeats follow DRAG, TIME and CREEP like every other hit and are saved with the project.</p>
+
+<h3>Euclid per track (new in 2.0)</h3>
+<p><span class="k">EUKLID</span> sits in the TIME row and works on the selected track. It spreads <span class="k">SLAG</span> (hits) as evenly as possible over the track's LENGTH, and <span class="k">ROTERA</span> turns them one step at a time. 5 on 16, 7 on 13 or 3 on 8 give rolling hats and percussion that never sit still against the kick.</p>
+<table>
+  <thead><tr><th>Mode</th><th>What plays</th></tr></thead>
+  <tbody>
+    <tr><td><span class="k">AV</span> off</td><td>Your pattern, as drawn.</td></tr>
+    <tr><td><span class="k">ERSÄTT</span> replace</td><td>Only the Euclidean hits. Where your pattern has a hit in the same place, its velocity, pitch and repeats are used.</td></tr>
+    <tr><td><span class="k">PLUS</span></td><td>Your pattern and the Euclidean hits together.</td></tr>
+    <tr><td><span class="k">MASK</span></td><td>Only the hits in your pattern that are also Euclidean. Good for thinning a busy pattern.</td></tr>
+  </tbody>
+</table>
+<p>Hits that come from EUKLID are drawn with a frame and a dot. Hits in your pattern that EUKLID silences are shown as a faint shadow, so nothing you drew is lost. ORBIT turns the Euclidean hits too. Automate ROTERA in Bitwig for patterns that wander. Loading a preset turns EUKLID off on every track that is not frozen.</p>
 
 <h2 class="page"><span class="n">07</span>Presets</h2>
 <p>The same 550 presets in eleven styles as GLAPP, but each one also sets the song form, ENERGY, VARIATION, GLITCH, the progression and riffs with slide and arpeggio on bass, chord, lead and stab. HAMMARE and INDUSTRI build club tracks with plenty of mess. The quiet styles (BUKAREST, KLINISK, HYPNOS) go for long forms and little mess. Frozen tracks are never touched by a preset.</p>

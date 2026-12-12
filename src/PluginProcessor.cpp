@@ -60,6 +60,9 @@ GlappProcessor::GlappProcessor()
     {
         pArp[(size_t) t] = apvts.getRawParameterValue (tid (t, "arp"));
         pSlide[(size_t) t] = apvts.getRawParameterValue (tid (t, "slide"));
+        pEukl[(size_t) t] = apvts.getRawParameterValue (tid (t, "eukl"));
+        pEuSlag[(size_t) t] = apvts.getRawParameterValue (tid (t, "euslag"));
+        pEuRot[(size_t) t] = apvts.getRawParameterValue (tid (t, "eurot"));
     }
 #endif
     startTimerHz (5);
@@ -129,6 +132,9 @@ void GlappProcessor::readConfig (Engine& e) const
         c.inKey = r.p[KITon]->load() > 0.5f;
         c.arp = pArp[(size_t) t] != nullptr ? juce::roundToInt (pArp[(size_t) t]->load()) : 0;
         c.slide = pSlide[(size_t) t] != nullptr ? pSlide[(size_t) t]->load() : 0.0f;
+        c.eukl = pEukl[(size_t) t] != nullptr ? juce::roundToInt (pEukl[(size_t) t]->load()) : 0;
+        c.euSlag = pEuSlag[(size_t) t] != nullptr ? juce::roundToInt (pEuSlag[(size_t) t]->load()) : 5;
+        c.euRot = pEuRot[(size_t) t] != nullptr ? juce::roundToInt (pEuRot[(size_t) t]->load()) : 0;
     }
     e.g.slap = pSlap->load();
     e.g.human = pHuman->load();
@@ -486,6 +492,9 @@ void GlappProcessor::loadPreset (int index)
         auto g = diceTrack (roleOf (t), style, t < 8 ? r : rx, cur.tr[(size_t) t], t == RPerk2 ? perk1Len : 0);
         if (t == RPerk1) perk1Len = g.cfg.length;
         if (! frozen) applyTrack (t, g);
+#if GLAPP_XL
+        if (! frozen) setParam (tid (t, "eukl"), 0.0f);   // ett preset låter alltid som presetet
+#endif
     }
     auto gg = diceGlobal (style, r);
     setParam ("stil", (float) style);

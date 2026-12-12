@@ -83,6 +83,7 @@ private:
     void foljMotorn (gl::Engine& e, int n);
     std::atomic<float> *pKey = nullptr, *pScale = nullptr;
     std::array<std::atomic<float>*, gl::NT> pArp {}, pSlide {};   // XL
+    std::array<std::atomic<float>*, gl::NT> pEukl {}, pEuSlag {}, pEuRot {};   // XL 2: EUKLID
     std::atomic<float> *pProg = nullptr, *pProgBars = nullptr, *pGlitch = nullptr, *pGlitchLage = nullptr;   // XL
     std::array<std::atomic<float>*, 16> pTidSteg {}; std::atomic<float> *pTidPa = nullptr, *pKryp = nullptr;   // XL: TID + KRYP
     std::atomic<float> *pSong = nullptr, *pForm = nullptr, *pEnergi = nullptr, *pVariation = nullptr, *pKanalPer = nullptr;   // XL

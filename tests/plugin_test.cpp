@@ -149,6 +149,11 @@ int main (int argc, char** argv)
                 same = same && a.vel == b.vel && a.pitch == b.pitch && a.rep == b.rep && a.gap == b.gap;
             }
         CHECK (same);
+        // EUKLID på PERK 2: 7 slag, roterat 2
+        if (auto* prm = proc.apvts.getParameter ("t4_eukl")) prm->setValueNotifyingHost (prm->convertTo0to1 (1.0f));
+        if (auto* prm = proc.apvts.getParameter ("t4_euslag")) prm->setValueNotifyingHost (prm->convertTo0to1 (7.0f));
+        if (auto* prm = proc.apvts.getParameter ("t4_eurot")) prm->setValueNotifyingHost (prm->convertTo0to1 (2.0f));
+        run (10);
         proc.ritaLage.store (1);
         std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
         ed->setBounds (0, 0, ed->getWidth(), ed->getHeight());

@@ -169,6 +169,20 @@ constexpr int NSTYLES = 11;
 inline bool isHard (int style) { return style >= SHammare; }
 inline const std::vector<std::string>& styleNames() { static const std::vector<std::string> v { "BUKAREST", "BERLIN", "MIKRODUB", "ORGANISK", "KÖLN", "KLINISK", "RASTER", "HAMMARE", "INDUSTRI", "HYPNOS", "STÖK" }; return v; }
 
+// Euklidisk fördelning: k träffar jämnt utspridda över n steg, roterad rot steg.
+inline bool euclidHit (int i, int k, int n, int rot)
+{
+    if (n <= 0 || k <= 0) return false;
+    const int j = ((i + rot) % n + n) % n;
+    return (j * k) % n < k;
+}
+
+// EUKLID per spår (XL 2). AV = mönstret som det är. ERSÄTT = bara de euklidiska slagen
+// (mönstrets velocity, tonhöjd och upprepning följer med där de finns). PLUS = mönstret
+// och de euklidiska slagen. MASK = bara de slag i mönstret som också är euklidiska.
+enum Eukl { EuAv, EuErsatt, EuPlus, EuMask };
+inline const std::vector<std::string>& euklNames() { static const std::vector<std::string> v { "AV", "ERSÄTT", "PLUS", "MASK" }; return v; }
+
 // ---------------------------------------------------------------- UPPREPA (XL 2)
 // Varje steg kan slå 1-8 gånger. AVSTÅND säger hur glappet mellan slagen ser ut.
 // STEG delar steget jämnt (vanlig ratchet). GLAPP: varje glapp längre än det förra,
@@ -295,6 +309,9 @@ struct TrackCfg
     bool inKey = false;   // följer TONART och SKALA (BAS och ACKORD från start)
     int arp = AAv;        // XL: arpeggio över ackordet
     float slide = 0.0f;   // XL: chans att noten glider in i nästa (överlapp = 303-slide i SYRA/GRUND)
+    int eukl = EuAv;      // XL 2: EUKLID-läge
+    int euSlag = 5;       // XL 2: antal euklidiska slag
+    int euRot = 0;        // XL 2: rotation i steg
 };
 
 struct GlobalCfg

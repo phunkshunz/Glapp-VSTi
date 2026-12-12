@@ -31,13 +31,7 @@ struct GlobalGen
 // Stilarna som är "maskinella" (inget släp, ingen jitter).
 inline bool isRaster (int style) { return style == SRaster; }
 
-// Euklidisk fördelning: k träffar jämnt utspridda över n steg, roterad rot steg.
-inline bool euclidHit (int i, int k, int n, int rot)
-{
-    if (n <= 0 || k <= 0) return false;
-    const int j = ((i + rot) % n + n) % n;
-    return (j * k) % n < k;
-}
+// euclidHit finns i Model.h (motorn använder den också, för EUKLID per spår)
 
 // ================================================================ DE HÅRDA STILARNA
 // HAMMARE  peak-time: fyra på golvet, 16-delshattar, rullande bas, clap på 2 och 4
