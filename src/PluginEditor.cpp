@@ -802,7 +802,7 @@ void GlappPanel::resized()
         glitchLage.setBounds (row (a, 118));
     }
     r.removeFromBottom (4);
-    tidArea = r.removeFromBottom (44);
+    tidArea = r.removeFromBottom (56);
     {
         auto a = tidArea.withTrimmedTop (4);
         tidPaBtn.setBounds (a.removeFromLeft (64).withSizeKeepingCentre (64, 24));

@@ -12,7 +12,7 @@ class StepGrid;
 
 // Fönstrets storlek. XL är högre för låtmotorns remsa och TID-raden.
 constexpr int kGlappW = 1120;
-constexpr int kGlappH = GLAPP_XL ? 772 : 680;
+constexpr int kGlappH = GLAPP_XL ? 784 : 680;
 class LaneRow;
 class Urverket;
 
