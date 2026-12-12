@@ -10,6 +10,9 @@ inline constexpr Par kOrdlista[] =
     // GLAPP XL 2: UPPREPA + AVSTÅND
     { "SLAG", "HITS" }, { "UPPREPA", "REPEAT" }, { "AVSTÅND", "SPACING" }, { "RITA I STEGEN", "DRAW IN STEPS" },
     { "STEG", "STEP" }, { "RUSA", "RUSH" },
+    { "GUNG", "SWING" }, { "HALTA", "LIMP" }, { "TRIOL", "TRIPLET" }, { "GROV", "COARSE" }, { "BAKÅT", "LAID BACK" }, { "ANDAS", "BREATHE" },
+    { "SHUFFLE: egna tajmingkurvor för hela GLAPP, aldrig på kicken. PUMP = klassisk 16-delsswing, GUNG = 8-delsswing, HALTA = sista 16-delen hänger, TRIOL = dras mot trioler, GROV = grovt rutnät som en gammal sampler, BAKÅT = 2 och 4 ligger bakåt, ANDAS = swingen andas över fyra takter.", "SHUFFLE: own timing curves for all of GLAPP, never on the kick. PUMP = classic 16th swing, SWING = 8th swing, LIMP = the last 16th hangs, TRIPLET = pulled towards triplets, COARSE = coarse grid like an old sampler, LAID BACK = 2 and 4 sit back, BREATHE = the swing breathes over four bars." },
+    { "Hur mycket shuffle: 50 % = rakt, 75 % = maximalt.", "How much shuffle: 50 % = straight, 75 % = maximum." },
     { "ERSÄTT", "REPLACE" }, { "EUKLID", "EUCLID" }, { "ROTERA", "ROTATE" },
     { "EUKLID: slagen sprids så jämnt det går över spårets längd. ERSÄTT = bara de euklidiska slagen, PLUS = ditt mönster och de euklidiska, MASK = bara de slag i ditt mönster som också är euklidiska. Ram och prick = slag från EUKLID.", "EUCLID: the hits are spread as evenly as possible over the track's length. REPLACE = only the Euclidean hits, PLUS = your pattern and the Euclidean ones, MASK = only the hits in your pattern that are also Euclidean. Frame and dot = hit from EUCLID." },
     { "Hur många slag EUKLID sprider ut över spårets längd.", "How many hits EUCLID spreads over the track's length." },

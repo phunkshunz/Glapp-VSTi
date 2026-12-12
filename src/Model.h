@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cmath>
 #include <cstdlib>
 #include <initializer_list>
 #include <string>
@@ -183,6 +184,29 @@ inline bool euclidHit (int i, int k, int n, int rot)
 enum Eukl { EuAv, EuErsatt, EuPlus, EuMask };
 inline const std::vector<std::string>& euklNames() { static const std::vector<std::string> v { "AV", "ERSÄTT", "PLUS", "MASK" }; return v; }
 
+// SHUFFLE (XL 2): egna tajmingkurvor på 16-delsrutnätet. Allt landar sent, aldrig tidigt,
+// och kicken rörs aldrig. MÄNGD 0..1 skalar kurvan.
+enum Shuf { ShAv, ShPump, ShGung, ShHalta, ShTriol, ShGrov, ShBak, ShAndas, NSHUF };
+inline const std::vector<std::string>& shufNames() { static const std::vector<std::string> v { "AV", "PUMP", "GUNG", "HALTA", "TRIOL", "GROV", "BAKÅT", "ANDAS" }; return v; }
+// Förskjutning i kvartsnoter för 16-delsposition pos (0-3 i slaget, b = slag i takten 0-3).
+// m = MÄNGD (0..1), breath = 0..1 för ANDAS.
+inline double shufCurve (int mode, int pos, int b, double m, double breath)
+{
+    const double sw = 0.125 * m;   // 50 % -> 75 % swing på 16-delar = 0 .. 1/8 kvartsnot
+    switch (mode)
+    {
+        case ShPump:  return (pos & 1) ? sw : 0.0;                                         // klassisk 16-delsswing
+        case ShGung:  return pos == 2 ? 2.0 * sw * 0.66 : (pos & 1 ? sw * 0.66 : 0.0);     // 8-delsswing, 16-delarna följer med
+        case ShHalta: return pos == 3 ? sw * 1.3 : (pos == 1 ? sw * 0.35 : 0.0);           // sista 16-delen hänger, som ett haltande ben
+        case ShTriol: return (pos == 1 || pos == 3) ? m * (1.0 / 12.0) : 0.0;               // dras mot trioler
+        case ShGrov:  { const double s = (pos & 1) ? sw * 1.15 : 0.0; return std::floor (s * 24.0 + 0.5) / 24.0; }   // grovt rutnät, som en gammal sampler
+        case ShBak:   return (pos == 0 && (b == 1 || b == 3)) ? 0.06 * m : ((pos & 1) ? sw * 0.5 : 0.0);   // 2 och 4 ligger bakåt
+        case ShAndas: return (pos & 1) ? sw * (0.35 + 0.95 * breath) : 0.0;                // swingen andas över takterna
+        default:      return 0.0;
+    }
+}
+constexpr double kMaxShufPpq = 0.2;
+
 // ---------------------------------------------------------------- UPPREPA (XL 2)
 // Varje steg kan slå 1-8 gånger. AVSTÅND säger hur glappet mellan slagen ser ut.
 // STEG delar steget jämnt (vanlig ratchet). GLAPP: varje glapp längre än det förra,
@@ -335,6 +359,8 @@ struct GlobalCfg
     bool tidPa = false;
     float kryp = 0.0f;    // 0..1: TID och spårens timing kryper långsamt över takterna (aldrig kicken)
     int64_t krypFran = 0; // takten då HEM trycktes
+    int shuf = 0;         // XL 2: SHUFFLE-läge
+    float shufMangd = 0.5f;
 };
 
 // TOMRUM: hur gärna en roll tappar slag. Hat och klick går först, kicken aldrig.

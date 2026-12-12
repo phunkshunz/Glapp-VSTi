@@ -71,7 +71,8 @@ private:
 #if GLAPP_XL
     // GLAPP XL: låtmotorn, kanal per spår och två spårbankar (1-8 / 9-16)
     ParamToggle songBtn { juce::String::fromUTF8 ("LÅTMOTOR") }, kanalPer { juce::String::fromUTF8 ("KANAL PER SPÅR") };
-    ParamCombo formBox;
+    ParamCombo formBox, shufBox;
+    MiniKnob shufKnob;   // XL 2: SHUFFLE
     MiniKnob energi, variation;
     juce::TextButton bankA { juce::String::fromUTF8 ("SPÅR 1–8") }, bankB { juce::String::fromUTF8 ("SPÅR 9–16") };
     juce::Rectangle<int> songArea, timeArea, riffArea;

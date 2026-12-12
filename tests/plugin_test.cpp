@@ -153,6 +153,8 @@ int main (int argc, char** argv)
         if (auto* prm = proc.apvts.getParameter ("t4_eukl")) prm->setValueNotifyingHost (prm->convertTo0to1 (1.0f));
         if (auto* prm = proc.apvts.getParameter ("t4_euslag")) prm->setValueNotifyingHost (prm->convertTo0to1 (7.0f));
         if (auto* prm = proc.apvts.getParameter ("t4_eurot")) prm->setValueNotifyingHost (prm->convertTo0to1 (2.0f));
+        if (auto* prm = proc.apvts.getParameter ("shuffle")) prm->setValueNotifyingHost (prm->convertTo0to1 (1.0f));
+        if (auto* prm = proc.apvts.getParameter ("shufmangd")) prm->setValueNotifyingHost (0.6f);
         run (10);
         proc.ritaLage.store (1);
         std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());

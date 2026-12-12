@@ -44,6 +44,7 @@
   <li><strong>PROGRESSION</strong> (FÖLJD): dark minor chord progressions for every track in key.</li>
   <li><strong>ARP</strong> and <strong>SLIDE</strong> per track. Slide makes SYRA, GRUND and other 303 machines glide.</li>
   <li><strong>GLITCH</strong>: stutter, roll, reverse, fill, hole and downshift, placed on the last beat of a phrase.</li>
+  <li><strong>SHUFFLE</strong> (new in 2.0): seven timing curves of its own for the whole machine, never on the kick.</li>
   <li><strong>EUCLID per track</strong> (EUKLID, new in 2.0): spread any number of hits evenly over a track, rotate them, and mix them with your own pattern.</li>
   <li><strong>REPEAT and SPACING</strong> (UPPREPA, AVSTÅND, new in 2.0): every step can hit 1–8 times, with its own gap between the hits.</li>
   <li><strong>550 XL presets</strong> that set the song form, the mess and the riffs for each style.</li>
@@ -138,6 +139,22 @@
   </tbody>
 </table>
 <p>Hits that come from EUKLID are drawn with a frame and a dot. Hits in your pattern that EUKLID silences are shown as a faint shadow, so nothing you drew is lost. ORBIT turns the Euclidean hits too. Automate ROTERA in Bitwig for patterns that wander. Loading a preset turns EUKLID off on every track that is not frozen.</p>
+
+<h3>Shuffle (new in 2.0)</h3>
+<p><span class="k">SHUFFLE</span> sits in the song row. The knob sets how much, from 50 % (straight) to 75 % (maximum); the menu picks the curve. It works on every track except the kick, only on notes that sit on the 16th grid, and only ever pushes notes later. It stacks with DRAG, TIME, CREEP and NAV.</p>
+<table>
+  <thead><tr><th>Curve</th><th>Feel</th></tr></thead>
+  <tbody>
+    <tr><td><span class="k">PUMP</span></td><td>Classic 16th swing: every second 16th comes late.</td></tr>
+    <tr><td><span class="k">GUNG</span> swing</td><td>8th swing. The offbeat 8th hangs, the 16ths around it follow.</td></tr>
+    <tr><td><span class="k">HALTA</span> limp</td><td>The last 16th of each beat hangs, the second one a little. Limps on purpose.</td></tr>
+    <tr><td><span class="k">TRIOL</span> triplet</td><td>The odd 16ths are pulled towards a triplet grid.</td></tr>
+    <tr><td><span class="k">GROV</span> coarse</td><td>Swing on a coarse grid, like an old sampler with low timing resolution.</td></tr>
+    <tr><td><span class="k">BAKÅT</span> laid back</td><td>Beats 2 and 4 sit back, with a little swing on top.</td></tr>
+    <tr><td><span class="k">ANDAS</span> breathe</td><td>The swing grows and shrinks slowly over four bars. Same song position, same breath.</td></tr>
+  </tbody>
+</table>
+<p>The curves are GLAPP's own. Presets do not change SHUFFLE, so you can keep one feel while you browse.</p>
 
 <h2 class="page"><span class="n">07</span>Presets</h2>
 <p>The same 550 presets in eleven styles as GLAPP, but each one also sets the song form, ENERGY, VARIATION, GLITCH, the progression and riffs with slide and arpeggio on bass, chord, lead and stab. HAMMARE and INDUSTRI build club tracks with plenty of mess. The quiet styles (BUKAREST, KLINISK, HYPNOS) go for long forms and little mess. Frozen tracks are never touched by a preset.</p>

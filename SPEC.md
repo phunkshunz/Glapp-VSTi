@@ -20,6 +20,7 @@ Andra groove-generatorer slumpar *vilka* noter som spelas. GLAPP bestämmer *nä
 - **INTERLOCK:** jämför spårets nominella tid mot alla spår med lägre nummer. Kicken påverkas aldrig.
 - **UPPREPA + AVSTÅND (XL 2.0):** varje steg slår 1–8 gånger. AVSTÅND: STEG (steget delas jämnt), 1/64, 1/32, 1/32T, 1/16T, 1/16 (fasta, kan gå förbi steget), GLAPP (glappen växer ×1,4 från 1/64), RUSA (krymper ×0,7 från 1/16). Varje upprepning −8 % velocity (minst 40 %). Händelser och glitch går före. Sparas som "vel:pitch:upprepa:avstånd".
 - **EUKLID per spår (XL 2.0):** euclidHit(index, SLAG, LÄNGD, ROTERA) på mönstrets index (efter ORBIT). ERSÄTT/PLUS/MASK enligt manualen. Slag som bara finns i EUKLID: velocity 112 på första, 88 på resten. Preset stänger av EUKLID på spår som inte är frysta.
+- **SHUFFLE (XL 2.0):** global, shufCurve() i Model.h, per 16-delsposition i slaget. MÄNGD 0..1 = 50–75 %. Aldrig kicken, bara på 16-delsrutnätet, bara sent (max 0,2 kvartsnot). ANDAS: mjukt brus över fyra takter. Presets rör inte SHUFFLE.
 - **Noter:** note on + note off efter NOTLÄNGD × steg. Samma ton som redan ljuder släpps först. Stopp och hopp släpper allt.
 
 ## Spår

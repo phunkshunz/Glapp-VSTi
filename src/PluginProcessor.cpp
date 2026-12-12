@@ -56,6 +56,8 @@ GlappProcessor::GlappProcessor()
     for (int i = 0; i < 16; ++i) pTidSteg[(size_t) i] = apvts.getRawParameterValue ("tidsteg" + juce::String (i));
     pTidPa = apvts.getRawParameterValue ("tidpa");
     pKryp = apvts.getRawParameterValue ("kryp");
+    pShuf = apvts.getRawParameterValue ("shuffle");
+    pShufMangd = apvts.getRawParameterValue ("shufmangd");
     for (int t = 0; t < NT; ++t)
     {
         pArp[(size_t) t] = apvts.getRawParameterValue (tid (t, "arp"));
@@ -162,6 +164,8 @@ void GlappProcessor::readConfig (Engine& e) const
         e.g.tidPa = pTidPa->load() > 0.5f;
         e.g.kryp = pKryp->load();
         e.g.krypFran = krypFran.load (std::memory_order_relaxed);
+        e.g.shuf = pShuf != nullptr ? juce::roundToInt (pShuf->load()) : 0;
+        e.g.shufMangd = pShufMangd != nullptr ? pShufMangd->load() : 0.5f;
     }
     e.pat = &pattern;
 }

@@ -274,6 +274,22 @@ public:
         return 8.0 * km * mjuktBrus (g.seed ^ 0x6B52u, t, (double) (bar - g.krypFran) / 5.0);
     }
     double msToPpq (double ms) const { return ms / 1000.0 * bpm / 60.0; }
+    // SHUFFLE (XL 2): hur sent en not på det här stället hamnar. Bara på 16-delsrutnätet.
+    double shufPpq (int t, double nom) const
+    {
+        if (g.shuf <= ShAv || g.shuf >= NSHUF || tr[(size_t) t].role == RKick) return 0.0;
+        const double s16 = nom * 4.0, r = std::round (s16);
+        if (std::abs (s16 - r) > 1e-6) return 0.0;
+        const int64_t k = (int64_t) r;
+        const int pos = mod (k, 4), b = mod (floorDiv (k, 4), 4);
+        double breath = 0.0;
+        if (g.shuf == ShAndas)
+        {
+            const double x = nom / barPpq / 4.0;   // en andning per fyra takter
+            breath = 0.5 + 0.5 * mjuktBrus (g.seed ^ 0x5A0Fu, 3, x);
+        }
+        return shufCurve (g.shuf, pos, b, clampv ((double) g.shufMangd, 0.0, 1.0), clampv (breath, 0.0, 1.0));
+    }
     // FÖLJ TEMPO: släppet är inställt för 122 BPM och krymper/växer med tempot,
     // så att groovet känns lika oavsett tempo.
     double tempoScale() const { return g.followTempo ? 122.0 / std::max (20.0, bpm) : 1.0; }
@@ -530,7 +546,7 @@ public:
         ms += (hash01 (g.seed, t, n, 2) * 2.0 - 1.0) * (double) c.jitter * (double) g.human;
         ms = clampv (ms, 0.0, 250.0) * tempoScale();
         ms += krypMs (t, bar);
-        double off = msToPpq (ms);
+        double off = msToPpq (ms) + shufPpq (t, nom);
         if (nav.on)
         {
             // BETONGs swing på udda sextondelar och BETONGs släp på allt
@@ -627,7 +643,7 @@ public:
     }
 
     // Hur långt bakåt vi måste titta: största möjliga förskjutning + FLYTTA + ratchet/studs.
-    double maxLookPpq() const { return msToPpq ((g.kryp > 0.0f ? 270.0 : 260.0) * std::max (1.0, tempoScale())) + 0.125 + std::max (1.5, kMaxRepPpq) + (g.tidPa ? 1.6 : 0.0); }
+    double maxLookPpq() const { return msToPpq ((g.kryp > 0.0f ? 270.0 : 260.0) * std::max (1.0, tempoScale())) + 0.125 + kMaxShufPpq + std::max (1.5, kMaxRepPpq) + (g.tidPa ? 1.6 : 0.0); }
 
     // Arbetsminne för collect, reserverat en gång så att ljudtråden aldrig allokerar.
     Engine() { scratch.reserve (1024); }

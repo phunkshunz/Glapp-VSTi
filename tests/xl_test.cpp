@@ -321,6 +321,51 @@ int main()
         std::printf ("EUKLID: 7/13 ger %zu noter på 8 takter, block = svep\n", all.size());
     }
 
+    // SHUFFLE (XL 2)
+    {
+        Pattern sp;
+        Engine se2; se2.pat = &sp;
+        for (int t = 0; t < NT; ++t) { se2.tr[(size_t) t].mute = true; se2.tr[(size_t) t].role = roleOf (t); }
+        se2.g.interlock = false; se2.g.glitch = 0.0f; se2.g.human = 0.0f;
+        auto& h = se2.tr[RHat]; h.mute = false; h.length = 16; h.div = D16; h.note = 42;
+        auto& k = se2.tr[RKick]; k.mute = false; k.length = 16; k.div = D16; k.note = 36;
+        for (int i = 0; i < 16; ++i) sp.set (RHat, i, { 100 });
+        for (int i = 0; i < 16; i += 4) sp.set (RKick, i, { 110 });
+        const auto rak = bars (se2, 0, 4);
+        for (int m = 1; m < NSHUF; ++m)
+        {
+            se2.g.shuf = m; se2.g.shufMangd = 1.0f;
+            const auto v = bars (se2, 0, 4);
+            CHECK (v.size() == rak.size());
+            double maxd = 0.0; int moved = 0;
+            // samma noter i samma ordning per spår, bara senare (aldrig tidigt), kicken orörd
+            for (int tt : { (int) RKick, (int) RHat })
+            {
+                std::vector<double> a0, a1;
+                for (auto& r : rak) if (r.track == tt) a0.push_back (r.ppq);
+                for (auto& x : v) if (x.track == tt) a1.push_back (x.ppq);
+                CHECK (a0.size() == a1.size());
+                for (size_t i = 0; i < a0.size() && i < a1.size(); ++i)
+                {
+                    const double d = a1[i] - a0[i];
+                    CHECK (d >= -1e-9 && d <= kMaxShufPpq + 1e-9);
+                    if (tt == RKick) CHECK (std::abs (d) < 1e-9);
+                    maxd = std::max (maxd, d); moved += d > 1e-6;
+                }
+            }
+            CHECK (moved > 0);
+            se2.g.shufMangd = 0.0f;
+            if (m != ShTriol) { const auto z = bars (se2, 0, 4); bool same = z.size() == rak.size(); for (size_t i = 0; same && i < z.size(); ++i) same = std::abs (z[i].ppq - rak[i].ppq) < 1e-9; CHECK (same); }
+            std::printf ("SHUFFLE %s: %d noter flyttade, max %.3f kvartsnot\n", shufNames()[(size_t) m].c_str(), moved, maxd);
+        }
+        // block = svep med ANDAS
+        se2.g.shuf = ShAndas; se2.g.shufMangd = 0.8f;
+        std::vector<NoteEv> all, chunked;
+        se2.collect (0.0, 64.0, all);
+        for (double pos = 0.0; pos < 64.0; pos += 0.29) se2.collect (pos, std::min (64.0, pos + 0.29), chunked);
+        CHECK (all.size() == chunked.size());
+    }
+
     // XL-presets: alla stilar ger giltiga värden, och samma preset blir alltid samma
     {
         int forms[4] = { 0, 0, 0, 0 }, progs = 0;

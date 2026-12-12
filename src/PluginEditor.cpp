@@ -543,6 +543,13 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     bankA.setTooltip (U ("Visa spår 1–8 (grunden)."));
     bankB.setTooltip (U ("Visa spår 9–16 (XL-lagren: öppen hat, clap, perk 3, perk 4, tom, klick 2, lead, stab)."));
     for (auto* c : std::initializer_list<juce::Component*> { &songBtn, &formBox, &energi, &variation, &kanalPer, &bankA, &bankB }) addAndMakeVisible (*c);
+    // SHUFFLE (XL 2)
+    shufBox.attach (s, "shuffle");
+    shufBox.setTooltip (U ("SHUFFLE: egna tajmingkurvor för hela GLAPP, aldrig på kicken. PUMP = klassisk 16-delsswing, GUNG = 8-delsswing, HALTA = sista 16-delen hänger, TRIOL = dras mot trioler, GROV = grovt rutnät som en gammal sampler, BAKÅT = 2 och 4 ligger bakåt, ANDAS = swingen andas över fyra takter."));
+    shufKnob.attach (s, "shufmangd", "SHUFFLE");
+    shufKnob.slider.setTooltip (U ("Hur mycket shuffle: 50 % = rakt, 75 % = maximalt."));
+    shufKnob.setAccent (sodium);
+    for (auto* c : std::initializer_list<juce::Component*> { &shufBox, &shufKnob }) addAndMakeVisible (*c);
 
     foljBox.attach (s, "folj");
     foljBox.setTooltip (U ("Ackordföljd för alla spår I TONART (BAS, ACKORD, LEAD, STAB och de du slår på). Mörka mollföljder i skalsteg, så att inget kan låta fel."));
@@ -846,6 +853,9 @@ void GlappPanel::resized()
         a.removeFromLeft (8);
         energi.setBounds (a.removeFromLeft (52));
         variation.setBounds (a.removeFromLeft (60));
+        a.removeFromLeft (12);
+        shufKnob.setBounds (a.removeFromLeft (56));
+        shufBox.setBounds (a.removeFromLeft (92).withSizeKeepingCentre (92, 24));
         a.removeFromLeft (10);
         auto bk = a.removeFromRight (176).withSizeKeepingCentre (176, 24);
         bankA.setBounds (bk.removeFromLeft (86));

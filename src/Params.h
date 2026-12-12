@@ -119,6 +119,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         L.add (std::make_unique<AudioParameterFloat> (ParameterID { "tidsteg" + String (i), 1 }, "TID " + String (i + 1), NormalisableRange<float> (0.0f, 1.0f), 0.5f,
                                                       AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (std::exp2 ((v - 0.5f) * 2.0f), 2) + "x"; })));
     L.add (std::make_unique<AudioParameterBool> (ParameterID { "tidpa", 1 }, U ("TID PÅ"), false));
+    // XL 2: SHUFFLE
+    L.add (std::make_unique<AudioParameterChoice> (ParameterID { "shuffle", 1 }, "SHUFFLE", toSA (shufNames()), 0));
+    L.add (std::make_unique<AudioParameterFloat> (ParameterID { "shufmangd", 1 }, U ("SHUFFLE MÄNGD"), NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.5f,
+                                                  AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (50.0f + 25.0f * v)) + " %"; })));
     L.add (std::make_unique<AudioParameterFloat> (ParameterID { "kryp", 1 }, "KRYP", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
                                                   AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
 #endif
