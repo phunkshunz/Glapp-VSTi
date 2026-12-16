@@ -5,21 +5,21 @@
 #include "Sprak.h"
 #include "Formsprak.h"
 
-// KUGGE: varm emalj, tegelröd accent och gröna indikatorer.
+// KUGGE: mörk emalj, varmvit text och gröna indikatorer.
 namespace ArmColours
 {
-const juce::Colour ground   { 0xffb9b5a8 };
-const juce::Colour panel    { 0xffd7d2c4 };
-const juce::Colour raised   { 0xffb7b2a5 };
-const juce::Colour line     { 0xffa19b8d };
-const juce::Colour line2    { 0xff5d5a50 };
-const juce::Colour text     { 0xff292a25 };
-const juce::Colour muted    { 0xff68685f };
-const juce::Colour sodium   { 0xffc65332 };
-const juce::Colour sodiumDk { 0xff99402b };
-const juce::Colour cold     { 0xff668b70 };
-const juce::Colour coldDk   { 0xff47644f };
-const juce::Colour concrete { 0xff444943 };
+const juce::Colour ground   { 0xff191917 };
+const juce::Colour panel    { 0xff292a27 };
+const juce::Colour raised   { 0xff393b37 };
+const juce::Colour line     { 0xff51514a };
+const juce::Colour line2    { 0xff868579 };
+const juce::Colour text     { 0xfff5ead3 };
+const juce::Colour muted    { 0xffc6bba6 };
+const juce::Colour sodium   { 0xfff49c49 };
+const juce::Colour sodiumDk { 0xffc57c36 };
+const juce::Colour cold     { 0xff9ac7af };
+const juce::Colour coldDk   { 0xff80b69f };
+const juce::Colour concrete { 0xffe1d2b1 };
 
 inline juce::Colour box (int b)
 {
@@ -30,7 +30,7 @@ inline juce::Colour box (int b)
 // spårens färger: varje spår har sin egen
 inline juce::Colour lane (int i)
 {
-    static const juce::Colour c[] = { sodium, coldDk, concrete, sodiumDk, cold, text, juce::Colour (0xff985b32), juce::Colour (0xff445c62) };
+    static const juce::Colour c[] = { sodium, coldDk, concrete, sodiumDk, cold, text, juce::Colour (0xfff7bb7f), juce::Colour (0xffb6dfc7) };
     return c[(size_t) (((i % 8) + 8) % 8)];
 }
 } // namespace ArmColours
@@ -49,7 +49,7 @@ public:
         setColour (juce::TextButton::buttonColourId, raised);
         setColour (juce::TextButton::buttonOnColourId, sodium);
         setColour (juce::TextButton::textColourOffId, text);
-        setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+        setColour (juce::TextButton::textColourOnId, ground);
         setColour (juce::ComboBox::backgroundColourId, raised);
         setColour (juce::ComboBox::textColourId, text);
         setColour (juce::ComboBox::outlineColourId, line2);
@@ -57,7 +57,7 @@ public:
         setColour (juce::PopupMenu::backgroundColourId, panel);
         setColour (juce::PopupMenu::textColourId, text);
         setColour (juce::PopupMenu::highlightedBackgroundColourId, sodium);
-        setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+        setColour (juce::PopupMenu::highlightedTextColourId, ground);
         setColour (juce::PopupMenu::headerTextColourId, muted);
         setColour (juce::Slider::rotarySliderFillColourId, sodium);
         setColour (juce::Slider::textBoxTextColourId, text);
@@ -97,7 +97,10 @@ public:
         g.strokePath (val, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
 
         auto body = r.reduced (thick * 1.7f);
-        g.setColour (raised);
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillEllipse (body.translated (0.f, 2.f));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff60615b), body.getTopLeft(),
+                                               juce::Colour (0xff121311), body.getBottomRight(), false));
         g.fillEllipse (body);
         g.setColour (line2);
         g.drawEllipse (body, 1.0f);

@@ -11,7 +11,7 @@ void label (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& t, ju
             juce::Justification j = juce::Justification::centredLeft)
 {
     g.setColour (c == muted ? mh::Form::ink3() : c);
-    g.setFont (mh::Form::text (size + 0.5f, false, 0.1f));
+    g.setFont (juce::FontOptions (size + 1.f));
     g.drawText (sprak::tr (t), r, j, false);
 }
 
@@ -36,18 +36,13 @@ public:
     std::function<void()> onClick;
     void paint (juce::Graphics& g) override
     {
-        // ordmärket: bara namnet, i Plex, med luft mellan bokstäverna. Inga ikoner.
         auto r = getLocalBounds();
-        g.setColour (mh::Form::ink());
-        g.setFont (mh::Form::text (30.0f, true, 0.22f));
+        g.setColour (sodium);
+        g.setFont (juce::FontOptions (34.0f, juce::Font::bold).withHorizontalScale (0.82f));
         g.drawText ("GLAPP", r.removeFromTop (40), juce::Justification::centredLeft);
-        g.setColour (mh::Form::ink3());
-        g.setFont (mh::Form::text (9.5f, false, 0.2f));
-        g.drawText ("MASKINHALLEN  /  PHUNKSHUNZ", r.removeFromTop (14), juce::Justification::centredLeft);
-        // signalfärgen, en gång: en liten fyrkant efter namnet
-        g.setColour (mh::Form::accent());
-        const float wx = 6.0f + juce::GlyphArrangement::getStringWidth (mh::Form::text (30.0f, true, 0.22f), "GLAPP");
-        g.fillRect (juce::Rectangle<float> (wx, 25.0f, 5.0f, 5.0f));
+        g.setColour (muted);
+        g.setFont (juce::FontOptions (10.5f));
+        g.drawText ("MIDI · MASKINHALLEN", r.removeFromTop (14), juce::Justification::centredLeft);
     }
     void mouseUp (const juce::MouseEvent&) override { if (onClick) onClick(); }
     void mouseEnter (const juce::MouseEvent&) override { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
@@ -355,7 +350,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     addAndMakeVisible (stil);
 
     diceAllBtn.setColour (juce::TextButton::buttonColourId, sodiumDk);
-    diceAllBtn.setColour (juce::TextButton::textColourOffId, juce::Colours::white);
+    diceAllBtn.setColour (juce::TextButton::textColourOffId, ground);
     diceAllBtn.setColour (juce::TextButton::textColourOffId, text);
     diceAllBtn.setTooltip (U ("Nytt groove på alla spår som inte är frysta. Slumpen följer stilens regler, aldrig kaos."));
     diceAllBtn.onClick = [this] { proc.diceAll(); };
@@ -421,7 +416,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     rensa.setTooltip (U ("Töm mönstret på valt spår."));
     rensa.onClick = [this] { proc.clearLane (selected); };
     riffBtn.setColour (juce::TextButton::buttonColourId, sodiumDk);
-    riffBtn.setColour (juce::TextButton::textColourOffId, juce::Colours::white);
+    riffBtn.setColour (juce::TextButton::textColourOffId, ground);
     riffBtn.setColour (juce::TextButton::textColourOffId, text);
     riffBtn.setTooltip (U ("Nytt riff i tonarten på valt spår: basgång på BAS, stötar på ACKORD, melodislinga på övriga. Skift-klick = riff på BAS, ACKORD och alla spår i tonart."));
     riffBtn.onClick = [this] { if (juce::ModifierKeys::currentModifiers.isShiftDown()) proc.riffAll(); else proc.riffLane (selected); };
@@ -507,7 +502,6 @@ void GlappPanel::paint (juce::Graphics& g)
 {
     g.fillAll (ground);
     g.setColour (ArmColours::panel);
-    g.fillRoundedRectangle (topArea.toFloat(), 2.f);
     g.fillRoundedRectangle (laneArea.toFloat(), 2.f);
 
     // hårlinje under toppraden, i stället för varningsranden

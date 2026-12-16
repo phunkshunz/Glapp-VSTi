@@ -157,7 +157,7 @@ public:
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
 
-    juce::Colour accent { 0xffc65332 }, dim { 0xff444943 }, kant { 0xff5d5a50 };
+    juce::Colour accent { 0xfff49c49 }, dim { 0xffe1d2b1 }, kant { 0xff868579 };
 
     void paintButton (juce::Graphics& g, bool over, bool) override
     {

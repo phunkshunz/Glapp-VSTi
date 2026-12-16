@@ -26,8 +26,8 @@ namespace mh
 struct Form
 {
     // ---------------------------------------------------------------- färger
-    static constexpr juce::uint32 kBg = 0xffb9b5a8, kPanel = 0xffd7d2c4, kRaised = 0xffb7b2a5, kCell = 0xffa19b8d,
-                                  kHair = 0xffa19b8d, kHair2 = 0xff5d5a50, kInk = 0xff292a25, kInk2 = 0xff444943, kInk3 = 0xff56564e;
+    static constexpr juce::uint32 kBg = 0xff191917, kPanel = 0xff292a27, kRaised = 0xff393b37, kCell = 0xff51514a,
+                                  kHair = 0xff51514a, kHair2 = 0xff868579, kInk = 0xfff5ead3, kInk2 = 0xffe1d2b1, kInk3 = 0xffc6bba6;
     static juce::Colour bg()     { return juce::Colour (kBg); }
     static juce::Colour panel()  { return juce::Colour (kPanel); }
     static juce::Colour raised() { return juce::Colour (kRaised); }
@@ -37,7 +37,7 @@ struct Form
     static juce::Colour ink()    { return juce::Colour (kInk); }
     static juce::Colour ink2()   { return juce::Colour (kInk2); }
     static juce::Colour ink3()   { return juce::Colour (kInk3); }
-    static juce::Colour& accentRef() { static juce::Colour a { 0xffc65332 }; return a; }
+    static juce::Colour& accentRef() { static juce::Colour a { 0xfff49c49 }; return a; }
     static juce::Colour accent() { return accentRef(); }
     static void setAccent (juce::Colour c) { accentRef() = c; }
 
@@ -78,14 +78,14 @@ struct Form
     static void section (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title, const juce::String& sub = {})
     {
         const auto t = r.removeFromTop (18);
-        g.setFont (text (10.5f, true, 0.12f));
+        g.setFont (juce::FontOptions (13.f, juce::Font::bold));
         g.setColour (ink2());
         g.drawText (title, t, juce::Justification::centredLeft, false);
         const int tw = (int) juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), title) + 10;
         int lineEnd = t.getRight();
         if (sub.isNotEmpty())
         {
-            g.setFont (text (10.0f, false, 0.0f));
+            g.setFont (juce::FontOptions (10.f));
             g.setColour (ink3());
             const int sw = (int) juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), sub) + 6;
             g.drawText (sub, t.withTrimmedLeft (t.getWidth() - sw), juce::Justification::centredRight, false);
