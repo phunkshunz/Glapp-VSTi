@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "RackPanel.h"
 #if GLAPP_XL
  #include "Licens.h"
  #include "TidRemsa.h"
@@ -120,6 +121,7 @@ private:
     GlappProcessor& proc;
     std::unique_ptr<GlappPanel> panel;
     sprak::Knapp sprakKnapp;
+    lab::RackPanel rackPanel{proc};
 #if GLAPP_XL
     licens::Ruta licensRuta;   // ber om bundlenyckeln tills XL är upplåst
 #endif

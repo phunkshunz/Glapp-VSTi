@@ -51,6 +51,7 @@ public:
     void prepare (double sampleRate)
     {
         sr = sampleRate > 0 ? sampleRate : 48000.0;
+        sag=0; bias[0]=bias[1]=0;
         for (auto& v : voices) v.on = false;
         kickBuf.assign (kChunk * 2, 0.0f); busBuf.assign (kChunk * 2, 0.0f); duckBuf.assign (kChunk, 0.0f);
         static const double ms[4] = { 41.3, 53.9, 67.1, 89.7 };
@@ -58,6 +59,13 @@ public:
         rbLpS.fill (0.0f); rb1 = rb2 = rbHpS = mk1L = mk2L = mk1R = mk2R = compEnv = dcL = dcR = 0.0f; duckEnv = 0.0f;
     }
 
+    void silence(){
+        for(auto& v:voices)v.on=false;
+        for(auto& r:rumble)std::fill(r.begin(),r.end(),0.f);
+        rbLpS.fill(0);rb1=rb2=rbHpS=mk1L=mk2L=mk1R=mk2R=compEnv=dcL=dcR=duckEnv=0;
+        sag=bias[0]=bias[1]=0;
+    }
+    float colour=0;
     // inställningar (läses av ljudtråden)
     std::atomic<int> kit { 0 };
     std::atomic<float> muller { 0.35f }, tryck { 0.5f }, morker { 0.35f };
@@ -201,6 +209,7 @@ private:
         const float rbHp = 1.0f - std::exp (-6.2831853f * 32.0f / fsr);
         const float compAtk = 1.0f - std::exp (-1.0f / (0.0008f * fsr)), compRel = 1.0f - std::exp (-1.0f / (0.07f * fsr));
         const float duckDec = std::exp (-1.0f / (0.18f * fsr));
+        const float release=std::exp(-1.f/(.073f*fsr)),dcStep=-std::expm1(-31.4159265f/fsr);
         const float kickDrive = 1.0f + 3.0f * tr, kickNorm = 1.0f / std::tanh (kickDrive);
         for (int i = 0; i < n; ++i)
         {
@@ -222,7 +231,7 @@ private:
                 d += (std::tanh (d * gr * 3.1f) * 0.8f - d) * par * 0.6f + d * gr * 2.2f * par * 0.25f;
                 // osymmetrisk mättning (jämna övertoner), med DC-spärr
                 const float s1 = c + 0.09f * tr * c * c, s2 = d + 0.09f * tr * d * d;
-                dcL += (s1 - dcL) * 0.0005f; dcR += (s2 - dcR) * 0.0005f;
+                dcL += (s1 - dcL) * dcStep; dcR += (s2 - dcR) * dcStep;
                 c = s1 - dcL; d = s2 - dcR;
             }
             float l = a + c, r = b + d;
@@ -246,6 +255,16 @@ private:
                 const float sub = (rb2 - rbHpS) * (1.0f - 0.95f * duck) * mu * 2.6f;
                 l += sub; r += sub;
             }
+            if(colour>0){
+                sag=std::max(std::max(std::abs(l),std::abs(r)),sag*release);
+                const float push=1+.8f*colour/(1+sag);
+                auto stage=[&](float x,int k){
+                    float y=std::tanh(x*push+.11f)-.10955847f;
+                    bias[k]+=dcStep*(y-bias[k]);
+                    return x+colour*((y-bias[k])*.85f-x);
+                };
+                l=stage(l,0);r=stage(r,1);
+            }
             const float drive = level * 0.9f * (1.0f + 0.6f * tr);
             l = std::tanh (l * drive) * 0.9f; r = std::tanh (r * drive) * 0.9f;
             if (! std::isfinite (l)) l = 0.0f;
@@ -254,6 +273,7 @@ private:
         }
     }
 
+    float sag=0,bias[2]{};
     double sr = 48000.0;
     std::array<std::array<std::shared_ptr<Sample>, NROLES>, kNumTungKits> samples {};
     std::array<Voice, 32> voices {};

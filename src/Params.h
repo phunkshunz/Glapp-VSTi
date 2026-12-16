@@ -1,4 +1,5 @@
 #pragma once
+#include "Lab.h"
 #include "Tung.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -126,6 +127,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     L.add (std::make_unique<AudioParameterFloat> (ParameterID { "kryp", 1 }, "KRYP", NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f,
                                                   AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
 #endif
+    lab::add(L);
     return L;
 }
 } // namespace gl

@@ -20,7 +20,7 @@ struct NoteEv
     int note;
     int channel;      // 1..16
     int vel;          // 1..127
-    double gatePpq;   // notlängd
+    double gatePpq; double offsetMs=0;   // notlängd
 };
 
 class Engine
@@ -29,6 +29,18 @@ public:
     const Pattern* pat = nullptr;
     std::array<TrackCfg, NT> tr {};
     GlobalCfg g;
+    struct Mechanics {
+        bool enabled=false, anchor=true;
+        double shaft=0, play=0, weight=0, dynamics=0, accent=0, timing=0, strength=0;
+        double shift[NT]{}, dna[16]{}, velocity[16]{};
+    } mech;
+    // Interpolate noise at musical positions, independent of host block and seek history.
+    double drift(int lane,double pos,int seed) const {
+        auto i=(int64_t)std::floor(pos);
+        double x=pos-(double)i;
+        double a=hash01(g.seed,lane,i,seed), b=hash01(g.seed,lane,i+1,seed);
+        return 2*(a+(b-a)*x*x*(3-2*x))-1;
+    }
     double bpm = 122.0;
     double barPpq = 4.0;
 
@@ -544,7 +556,24 @@ public:
         if (evBeat && c.event == EHicka) ms += 45.0;
         ms *= (double) g.slap;
         ms += (hash01 (g.seed, t, n, 2) * 2.0 - 1.0) * (double) c.jitter * (double) g.human;
-        ms = clampv (ms, 0.0, 250.0) * tempoScale();
+        double velocityScale=1;
+        if(mech.enabled && !(mech.anchor && c.role==RKick)) {
+            int cell=mod((int64_t)std::llround(nom*4),16);
+            double load=0;
+            for(int back=1;back<=4;++back) {
+                Step prev;
+                if(baseHit(t,n-back,prev))
+                    load+=prev.vel/127.0*std::exp(-back*step*60.0/bpm/(.06+.25*mech.weight));
+            }
+            double extra=mech.shift[t]+12*mech.shaft*drift(0,nom*.43,17)
+                +9*mech.play*drift(t,nom*2.7,18)+7*load*mech.weight;
+            ms=clampv(ms+extra,-85.,250.)*tempoScale();
+            ms+=mech.dna[cell]*mech.timing*15000.0/bpm;
+            velocityScale=1+mech.dynamics*(.12-.21*load-.004*extra)
+                +mech.accent*.23*std::cos(nom*3.14159265*.75+t)
+                +mech.strength*mech.velocity[cell];
+        } else ms = clampv (ms, 0.0, 250.0) * tempoScale();
+
         ms += krypMs (t, bar);
         double off = msToPpq (ms) + shufPpq (t, nom);
         if (nav.on)
@@ -555,7 +584,7 @@ public:
             off += msToPpq (clampv (nav.pocketMs, 0.0, 60.0));
         }
 
-        int vel = (int) std::lround ((double) st.vel * (double) c.level);
+        int vel = (int) std::lround ((double) st.vel * (double) c.level * velocityScale);
         if (g.interlock && c.role != RKick && (collides (t, nom) || navKickAt (nom)))
         {
             if (g.ilMode == IlTyst) return;
@@ -634,10 +663,11 @@ public:
                 v = r == 0 ? vel : std::max (1, (int) ((double) vel * (r == 1 ? 0.7 : 0.5)));
                 gg = reps > 1 ? std::min (gate, step / 3.0 * 0.8) : gate;
             }
+            if(mech.enabled && nom==0 && p<0)p=0;
             for (int k = 0; k < iv.n; ++k)
             {
                 if (arpPick >= 0 && k != arpPick) continue;
-                out.push_back ({ p, t, clampv (keyedNote (c.note, pitch, iv.v[k], g.key, g.scale, c.inKey), 0, 127), ch, v, gg });
+                out.push_back ({ p, t, clampv (keyedNote (c.note, pitch, iv.v[k], g.key, g.scale, c.inKey), 0, 127), ch, v, gg, (p-nom)*60000./bpm });
             }
         }
     }
@@ -651,14 +681,14 @@ public:
     // Alla noter som ska spelas i [start, end), sorterade i tid.
     void collect (double start, double end, std::vector<NoteEv>& out) const
     {
-        const double look = maxLookPpq();
+        const double look = maxLookPpq()+.125+msToPpq(60);
         auto& tmp = scratch;
         for (int t = 0; t < NT; ++t)
         {
             if (tr[(size_t) t].mute) continue;
             const double step = divPpq (tr[(size_t) t].div);
             const int64_t n0 = (int64_t) std::floor ((start - look) / step);
-            const int64_t n1 = (int64_t) std::ceil ((end + (g.tidPa ? 1.6 : 0.0)) / step);   // TID kan dra ett senare steg framåt
+            const int64_t n1 = (int64_t) std::ceil ((end + msToPpq(85*tempoScale()+10)+.125+kMaxShufPpq+(g.tidPa ? 1.6 : 0.0)) / step);   // TID kan dra ett senare steg framåt
             tmp.clear();
             for (int64_t n = n0; n <= n1; ++n) stepEvents (t, n, tmp);
             for (auto& e : tmp)

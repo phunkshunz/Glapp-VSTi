@@ -46,20 +46,20 @@ public:
         char pad[12];
     };
 
-    static juce::File file()
+    static juce::File file(int group)
     {
         return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
            #if JUCE_MAC
             .getChildFile ("Application Support")
            #endif
-            .getChildFile ("Phunkshunz").getChildFile ("Nav").getChildFile ("nav.map");
+            .getChildFile ("Phunkshunz").getChildFile ("Nav").getChildFile ("nav-xl-intel-test-" + juce::String(group) + ".map");
     }
 
     // Öppna (skapar filen om den saknas). Inte i ljudtråden.
-    bool open()
+    bool open(int group=0)
     {
         if (map != nullptr) return true;
-        const auto f = file();
+        const auto f = file(group);
         f.getParentDirectory().createDirectory();
         if (! f.existsAsFile() || f.getSize() != (juce::int64) sizeof (State))
         {

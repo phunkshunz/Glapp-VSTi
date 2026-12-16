@@ -17,6 +17,7 @@ GlappProcessor::GlappProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "GLAPP", createLayout())
 {
+    rack.bind(apvts);
     for (int t = 0; t < NT; ++t)
         for (int k = 0; k < 18; ++k)
             raw[(size_t) t].p[k] = apvts.getRawParameterValue (tid (t, kKeys[k]));
@@ -88,7 +89,7 @@ GlappProcessor::GlappProcessor()
 // NAV öppnas här, aldrig i ljudtråden
 void GlappProcessor::timerCallback()
 {
-    if (pNav->load() > 0.5f && ! navTried) { navTried = true; navReady.store (nav.open()); }
+    if (pNav->load() > 0.5f && ! navTried) { navTried = true; bool ok=true; for(int i=0;i<4;++i) ok=groups[(size_t)i].open(i) && ok; navReady.store(ok); }
     else if (pNav->load() <= 0.5f && ! navReady.load()) navTried = false;
 }
 
@@ -138,6 +139,12 @@ void GlappProcessor::readConfig (Engine& e) const
         c.euSlag = pEuSlag[(size_t) t] != nullptr ? juce::roundToInt (pEuSlag[(size_t) t]->load()) : 5;
         c.euRot = pEuRot[(size_t) t] != nullptr ? juce::roundToInt (pEuRot[(size_t) t]->load()) : 0;
     }
+    auto& m=e.mech;
+    m.enabled=rack[0]>.5f; m.anchor=rack[8]<.5f;
+    m.shaft=rack[1]; m.play=rack[2]; m.weight=rack[3]; m.dynamics=rack[4];
+    m.accent=rack[5]; m.timing=rack[6]; m.strength=rack[7];
+    for(int i=0;i<NT;++i) m.shift[i]=rack[10+i];
+    for(int i=0;i<16;++i) { m.dna[i]=rack[26+i]; m.velocity[i]=rack[42+i]; }
     e.g.slap = pSlap->load();
     e.g.human = pHuman->load();
     e.g.tomrum = pTomrum->load();
@@ -177,7 +184,7 @@ void GlappProcessor::readConfig (Engine& e) const
 void GlappProcessor::foljMotorn (Engine& e, int n)
 {
     if (pNav->load() <= 0.5f || pMotor->load() <= 0.5f || ! navReady.load() || e.song.on) { navMotor.active = false; return; }   // XL: egen låtmotor går före BETONGs
-    navMotor.update (nav, juce::Time::currentTimeMillis(), n / juce::jmax (1.0, sr));
+    navMotor.update (bus(), juce::Time::currentTimeMillis(), n / juce::jmax (1.0, sr));
     if (! navMotor.active) return;
     const auto& m = navMotor;
     const float e01 = juce::jlimit (0.0f, 1.0f, m.energy);
@@ -243,8 +250,8 @@ void GlappProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         if (pNav->load() > 0.5f)
         {
             status = 1;
-            if (navReady.load() && nav.alive (juce::Time::currentTimeMillis()))
-                if (auto* st = nav.state(); st != nullptr && st->playing != 0)
+            if (navReady.load() && bus().alive (juce::Time::currentTimeMillis()))
+                if (auto* st = bus().state(); st != nullptr && st->playing != 0)
                 {
                     status = 2;
                     nc.on = true;
@@ -260,23 +267,26 @@ void GlappProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     const double end = ppq + n * ppqPerSample;
 
     // Stopp eller hopp i tiden: släpp alla hängande noter.
-    if (! running || ! wasRunning || std::abs (ppq - expectedPpq) > 1.0e-3)
+    const bool panic=rack.panic.exchange(false);
+    if(panic)prov.silence();
+    if (panic || ! running || ! wasRunning || std::abs (ppq - expectedPpq) > 1.0e-3)
     {
         for (auto& p : pending) midi.addEvent (juce::MidiMessage::noteOff (p.channel, p.note), 0);
         pending.clear();
     }
 
-    const bool provOn = pProv->load() > 0.5f;
+    prov.colour=engine.mech.enabled ? rack[58] : 0;
+    const bool provOn = buffer.getNumChannels()>0 && pProv->load() > 0.5f;
     const float provLevel = pProvNiva->load();
     prov.kit.store (juce::roundToInt (pKit->load()), std::memory_order_relaxed);
     prov.muller.store (pMuller->load(), std::memory_order_relaxed);
     prov.tryck.store (pTryck->load(), std::memory_order_relaxed);
     prov.morker.store (pMorker->load(), std::memory_order_relaxed);
-    auto* L = buffer.getWritePointer (0);
+    auto* L = provOn ? buffer.getWritePointer (0):nullptr;
     auto* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : L;
     int rendered = 0;
 
-    if (running)
+    if (running && !panic)
     {
         events.clear();
         engine.collect (ppq, end, events);
@@ -285,6 +295,8 @@ void GlappProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         {
             const int s = juce::jlimit (0, n - 1, (int) std::floor ((e.ppq - ppq) / ppqPerSample));
             const int64_t on = sampleClock + s;
+            rack.meter[e.track].store((float)e.offsetMs);
+            rack.velocity[e.track].store((float)e.vel);
 
             // samma ton spelas redan: släpp den först
             for (size_t i = 0; i < pending.size(); ++i)

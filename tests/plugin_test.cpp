@@ -74,7 +74,12 @@ int main (int argc, char** argv)
     run (blocks8);
     std::printf ("8 takter: %d noter, %d kickar\n", ons, kicks);
     CHECK (ons > 50);
+   #if GLAPP_XL
+    // HAMMARE 01 on b742531, includes extra on-grid hits.
+    CHECK (ons==148 && kicks==37);
+   #else
     CHECK (kicks >= 28 && kicks <= 34);
+   #endif
     CHECK (kickOffGrid == 0);
 
     // stoppa: alla noter ska släppas
@@ -111,6 +116,10 @@ int main (int argc, char** argv)
         if (auto* prm = proc.apvts.getParameter ("kryp")) prm->setValueNotifyingHost (0.35f);
     }
 #endif
+    for(auto pair:std::initializer_list<std::pair<int,float>>{{0,1},{1,.35f},{2,.4f},{4,.45f},{25,-28.f}}){
+        auto* v=proc.apvts.getParameter(lab::id(pair.first));v->setValueNotifyingHost(v->convertTo0to1(pair.second));
+    }
+    if(auto* v=proc.apvts.getParameter("prov"))v->setValueNotifyingHost(1);
     // GUI till PNG
     host.playing = true;
     run (40);
@@ -120,6 +129,15 @@ int main (int argc, char** argv)
         CHECK (ge != nullptr);
         ed->setBounds (0, 0, ed->getWidth(), ed->getHeight());
         juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        if(argc>3 && atoi(argv[3])>0){
+            for(auto* child:ed->getChildren())if(auto* rp=dynamic_cast<lab::RackPanel*>(child)){
+                for(auto* c:rp->getChildren())if(auto* b=dynamic_cast<juce::TextButton*>(c);b && b->getButtonText().contains("MEKANIK")){b->onClick();break;}
+                for(auto* c:rp->getChildren())if(auto* cb=dynamic_cast<juce::ComboBox*>(c);cb && cb->getNumItems()==3){
+                    cb->setSelectedId(atoi(argv[3]),juce::sendNotificationSync);break;
+                }
+                break;
+            }
+        }
         auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
         const juce::File out (argc > 1 ? juce::String (argv[1]) : juce::String ("glapp.png"));
         out.deleteFile();
@@ -141,6 +159,7 @@ int main (int argc, char** argv)
         proc.getStateInformation (mb);
         GlappProcessor p2;
         p2.setStateInformation (mb.getData(), (int) mb.getSize());
+        CHECK(p2.rack[25]==-28.f && p2.rack[0]==1);
         bool same = true;
         for (int t = 0; t < gl::NT; ++t)
             for (int i = 0; i < gl::MAXS; ++i)

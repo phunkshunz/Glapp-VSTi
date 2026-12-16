@@ -1,4 +1,5 @@
 #pragma once
+#include "Lab.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Params.h"
@@ -23,7 +24,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return GLAPP_XL ? "GLAPP XL" : "GLAPP"; }
+    const juce::String getName() const override { return GLAPP_XL ? "GLAPP XL TEST" : "GLAPP"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
     bool isMidiEffect() const override { return false; }
@@ -40,6 +41,7 @@ public:
 
     // ---------------------------------------------------------------- för GUI:t (meddelandetråden)
     juce::AudioProcessorValueTreeState apvts;
+    lab::Rack rack;
     gl::Pattern pattern;
 
     void readConfig (gl::Engine& e) const;          // fyller en motor med aktuella inställningar
@@ -74,7 +76,8 @@ public:
 
 private:
     void timerCallback() override;
-    mh::Nav nav;
+    std::array<mh::Nav,4> groups;
+    mh::Nav& bus() { return groups[(size_t)rack[9]]; }
     std::atomic<bool> navReady { false };
     bool navTried = false;
     std::atomic<float>* pNav = nullptr;

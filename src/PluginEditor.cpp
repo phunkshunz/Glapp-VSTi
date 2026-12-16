@@ -1005,11 +1005,14 @@ GlappEditor::GlappEditor (GlappProcessor& p) : AudioProcessorEditor (&p), proc (
         juce::MessageManager::callAsync ([self] { if (self != nullptr) self->byggPanel(); });
     };
     addAndMakeVisible (sprakKnapp);
+    addAndMakeVisible(rackPanel);
 #if GLAPP_XL
     addChildComponent (licensRuta);
     licensRuta.setVisible (! licens::upplast().load());
 #endif
-    setSize (kGlappW, kGlappH);
+    setResizable(true,true);setResizeLimits(560,412,1680,1236);
+    getConstrainer()->setFixedAspectRatio(1120./824);
+    setSize (896,659);
 }
 
 GlappEditor::~GlappEditor() = default;
@@ -1022,6 +1025,7 @@ void GlappEditor::byggPanel()
     addAndMakeVisible (*panel);
     sprakKnapp.toFront (false);
     sprakKnapp.repaint();
+    rackPanel.toFront(false);
 #if GLAPP_XL
     licensRuta.texter();
     licensRuta.toFront (false);
@@ -1031,9 +1035,12 @@ void GlappEditor::byggPanel()
 
 void GlappEditor::resized()
 {
-    if (panel != nullptr) panel->setBounds (getLocalBounds());
+    auto scale=juce::AffineTransform::scale(getWidth()/1120.f);
+    if(panel){panel->setTransform(scale);panel->setBounds(0,40,1120,kGlappH);}
+    rackPanel.setTransform(scale);rackPanel.setBounds(0,0,1120,rackPanel.height(kGlappH+40));
+    sprakKnapp.setTransform(scale);
     // under kugghjulen i loggan, där det är tomt
-    sprakKnapp.setBounds (12 + 142, 14 + 52, 38, 14);
+    sprakKnapp.setBounds (12 + 142, 54 + 52, 38, 14);
 #if GLAPP_XL
     licensRuta.setBounds (getLocalBounds());
     licensRuta.toFront (false);
