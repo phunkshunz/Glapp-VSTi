@@ -355,6 +355,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     addAndMakeVisible (stil);
 
     diceAllBtn.setColour (juce::TextButton::buttonColourId, sodiumDk);
+    diceAllBtn.setColour (juce::TextButton::textColourOffId, juce::Colours::white);
     diceAllBtn.setColour (juce::TextButton::textColourOffId, text);
     diceAllBtn.setTooltip (U ("Nytt groove på alla spår som inte är frysta. Slumpen följer stilens regler, aldrig kaos."));
     diceAllBtn.onClick = [this] { proc.diceAll(); };
@@ -420,6 +421,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     rensa.setTooltip (U ("Töm mönstret på valt spår."));
     rensa.onClick = [this] { proc.clearLane (selected); };
     riffBtn.setColour (juce::TextButton::buttonColourId, sodiumDk);
+    riffBtn.setColour (juce::TextButton::textColourOffId, juce::Colours::white);
     riffBtn.setColour (juce::TextButton::textColourOffId, text);
     riffBtn.setTooltip (U ("Nytt riff i tonarten på valt spår: basgång på BAS, stötar på ACKORD, melodislinga på övriga. Skift-klick = riff på BAS, ACKORD och alla spår i tonart."));
     riffBtn.onClick = [this] { if (juce::ModifierKeys::currentModifiers.isShiftDown()) proc.riffAll(); else proc.riffLane (selected); };
@@ -504,6 +506,9 @@ void GlappPanel::timerCallback()
 void GlappPanel::paint (juce::Graphics& g)
 {
     g.fillAll (ground);
+    g.setColour (ArmColours::panel);
+    g.fillRoundedRectangle (topArea.toFloat(), 2.f);
+    g.fillRoundedRectangle (laneArea.toFloat(), 2.f);
 
     // hårlinje under toppraden, i stället för varningsranden
     g.setColour (mh::Form::hair());

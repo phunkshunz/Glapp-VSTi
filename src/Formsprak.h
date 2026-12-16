@@ -26,8 +26,8 @@ namespace mh
 struct Form
 {
     // ---------------------------------------------------------------- färger
-    static constexpr juce::uint32 kBg = 0xff121314, kPanel = 0xff1a1c1e, kRaised = 0xff232527, kCell = 0xff26292c,
-                                  kHair = 0xff2c2f32, kHair2 = 0xff3d4246, kInk = 0xffe6e3dc, kInk2 = 0xffb9b6ae, kInk3 = 0xff8b8e91;
+    static constexpr juce::uint32 kBg = 0xffb9b5a8, kPanel = 0xffd7d2c4, kRaised = 0xffb7b2a5, kCell = 0xffa19b8d,
+                                  kHair = 0xffa19b8d, kHair2 = 0xff5d5a50, kInk = 0xff292a25, kInk2 = 0xff444943, kInk3 = 0xff56564e;
     static juce::Colour bg()     { return juce::Colour (kBg); }
     static juce::Colour panel()  { return juce::Colour (kPanel); }
     static juce::Colour raised() { return juce::Colour (kRaised); }
@@ -37,7 +37,7 @@ struct Form
     static juce::Colour ink()    { return juce::Colour (kInk); }
     static juce::Colour ink2()   { return juce::Colour (kInk2); }
     static juce::Colour ink3()   { return juce::Colour (kInk3); }
-    static juce::Colour& accentRef() { static juce::Colour a { 0xffff8a1f }; return a; }
+    static juce::Colour& accentRef() { static juce::Colour a { 0xffc65332 }; return a; }
     static juce::Colour accent() { return accentRef(); }
     static void setAccent (juce::Colour c) { accentRef() = c; }
 

@@ -1,0 +1,22 @@
+name: GLAPP FREE TEST Intel Mac
+on:
+  push:
+    branches: [test/kugge-free]
+permissions:
+  contents: read
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Bygg och verifiera VST3, AU och app
+        run: bash intel-test/build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GLAPP-FREE-TEST-Intel
+          path: Intel.zip
+          retention-days: 1
+          if-no-files-found: error
