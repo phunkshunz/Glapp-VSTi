@@ -1,0 +1,52 @@
+name: Maskinhallen panel and Universal Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Universal
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build --config Release -j 3
+      - name: Validate panel at three sizes
+        run: |
+          cmake --build build --config Release --target TelePanelCheck -j 3
+          ./build/TelePanelCheck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GLAPP-panel
+          path: panel.png
+          if-no-files-found: error
+      - name: Sign, install in temporary home and verify both slices
+        run: |
+          art=build/Glapp_artefacts/Release
+          mkdir GLAPP
+          cp -R "$art/VST3/GLAPP.vst3" "$art/AU/GLAPP.component" GLAPP/
+          if test -d "$art/Standalone/GLAPP.app"; then cp -R "$art/Standalone/GLAPP.app" GLAPP/; fi
+          for bundle in GLAPP/*; do
+            codesign --force --deep --sign - "$bundle"
+            codesign --verify --strict "$bundle"
+          done
+          cp scripts/installera.command README.md panel.png GLAPP/
+          chmod +x GLAPP/installera.command
+          ditto -c -k --keepParent GLAPP GLAPP-macOS.zip
+          ditto -x -k GLAPP-macOS.zip extracted
+          export HOME="$RUNNER_TEMP/fixture"
+          for pass in 1 2; do
+            echo | bash extracted/GLAPP/installera.command
+            for b in VST3/GLAPP.vst3 Components/GLAPP.component; do
+              bundle="$HOME/Library/Audio/Plug-Ins/$b"
+              codesign --verify --strict "$bundle"
+              lipo "$bundle/Contents/MacOS/GLAPP" -verify_arch x86_64 arm64
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GLAPP-Universal
+          path: GLAPP-macOS.zip
+          if-no-files-found: error

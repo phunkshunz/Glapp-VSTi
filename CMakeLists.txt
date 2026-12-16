@@ -86,3 +86,9 @@ if(GLAPP_TESTS)
         JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XCURSOR=0 JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(GlappTest PRIVATE juce::juce_audio_utils PUBLIC juce::juce_recommended_config_flags)
 endif()
+
+# Render the real plugin editor in CI without installing it into a DAW.
+add_executable(TelePanelCheck EXCLUDE_FROM_ALL tests/PanelCheck.cpp)
+target_include_directories(TelePanelCheck PRIVATE $<TARGET_PROPERTY:Glapp,INCLUDE_DIRECTORIES>)
+target_compile_definitions(TelePanelCheck PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1)
+target_link_libraries(TelePanelCheck PRIVATE Glapp)
