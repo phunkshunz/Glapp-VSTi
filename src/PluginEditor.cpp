@@ -1,3 +1,4 @@
+#include "Tele.h"
 #include "PluginEditor.h"
 
 using namespace gl;
@@ -40,7 +41,7 @@ public:
         auto r = getLocalBounds();
         g.setColour (mh::Form::ink());
         g.setFont (mh::Form::text (30.0f, true, 0.22f));
-        g.drawText ("GLAPP", r.removeFromTop (40), juce::Justification::centredLeft);
+        tele::plaque(g,(r.removeFromTop (40).withWidth(135)).toFloat().reduced(1),"GLAPP");
         g.setColour (mh::Form::ink3());
         g.setFont (mh::Form::text (9.5f, false, 0.2f));
         g.drawText ("MASKINHALLEN  /  PHUNKSHUNZ", r.removeFromTop (14), juce::Justification::centredLeft);
@@ -503,7 +504,7 @@ void GlappPanel::timerCallback()
 
 void GlappPanel::paint (juce::Graphics& g)
 {
-    g.fillAll (ground);
+    tele::chassis(g,getWidth(),getHeight());
 
     // hårlinje under toppraden, i stället för varningsranden
     g.setColour (mh::Form::hair());
@@ -651,6 +652,9 @@ GlappEditor::GlappEditor (GlappProcessor& p) : AudioProcessorEditor (&p), proc (
         juce::MessageManager::callAsync ([self] { if (self != nullptr) self->byggPanel(); });
     };
     addAndMakeVisible (sprakKnapp);
+    setResizable (true,true);
+    setResizeLimits (1120/2,680/2,1120*3/2,680*3/2);
+    if(auto* limits=getConstrainer()) limits->setFixedAspectRatio(double(1120)/680);
     setSize (1120, 680);
 }
 
@@ -669,7 +673,12 @@ void GlappEditor::byggPanel()
 
 void GlappEditor::resized()
 {
-    if (panel != nullptr) panel->setBounds (getLocalBounds());
+    if(!panel || getWidth()<1 || getHeight()<1)return;
+    const auto zoom=juce::AffineTransform::scale(juce::jmin(float(getWidth())/1120,float(getHeight())/680));
+    panel->setTransform(zoom);
+    sprakKnapp.setTransform(zoom);
+
+    if (panel != nullptr) panel->setBounds (0,0,1120,680);
     // under kugghjulen i loggan, där det är tomt
     sprakKnapp.setBounds (12 + 142, 14 + 52, 38, 14);
 }

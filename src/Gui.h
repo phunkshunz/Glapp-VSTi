@@ -16,10 +16,10 @@ const juce::Colour line     { mh::Form::kHair };
 const juce::Colour line2    { mh::Form::kHair2 };
 const juce::Colour text     { mh::Form::kInk };
 const juce::Colour muted    { mh::Form::kInk3 };
-const juce::Colour sodium   { 0xffff8a1f };   // natriumorange: på, spelar, vald
-const juce::Colour sodiumDk { 0xffc96a16 };
-const juce::Colour cold     { 0xff4fd1e0 };   // turkos
-const juce::Colour coldDk   { 0xff2ea7b5 };
+const juce::Colour sodium   { 0xffefba68 };   // natriumorange: på, spelar, vald
+const juce::Colour sodiumDk { 0xffb98343 };
+const juce::Colour cold     { 0xffd9c79d };   // turkos
+const juce::Colour coldDk   { 0xffbfa67b };
 const juce::Colour concrete { 0xffb9b6ae };
 const juce::Colour steel    { 0xff8b8e91 };
 

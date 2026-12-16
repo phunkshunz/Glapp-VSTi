@@ -1,3 +1,4 @@
+#include "Tele.h"
 #pragma once
 
 // MASKINHALLEN · formspråk
@@ -26,8 +27,8 @@ namespace mh
 struct Form
 {
     // ---------------------------------------------------------------- färger
-    static constexpr juce::uint32 kBg = 0xff121314, kPanel = 0xff1a1c1e, kRaised = 0xff232527, kCell = 0xff26292c,
-                                  kHair = 0xff2c2f32, kHair2 = 0xff3d4246, kInk = 0xffe6e3dc, kInk2 = 0xffb9b6ae, kInk3 = 0xff8b8e91;
+    static constexpr juce::uint32 kBg = 0xff201f1b, kPanel = 0xff45463e, kRaised = 0xff373730, kCell = 0xff26241e,
+                                  kHair = 0xff716952, kHair2 = 0xffa99471, kInk = 0xfff8eed2, kInk2 = 0xffe3d6ba, kInk3 = 0xffe3d6ba;
     static juce::Colour bg()     { return juce::Colour (kBg); }
     static juce::Colour panel()  { return juce::Colour (kPanel); }
     static juce::Colour raised() { return juce::Colour (kRaised); }
@@ -37,7 +38,7 @@ struct Form
     static juce::Colour ink()    { return juce::Colour (kInk); }
     static juce::Colour ink2()   { return juce::Colour (kInk2); }
     static juce::Colour ink3()   { return juce::Colour (kInk3); }
-    static juce::Colour& accentRef() { static juce::Colour a { 0xffff8a1f }; return a; }
+    static juce::Colour& accentRef() { static juce::Colour a { 0xffefba68 }; return a; }
     static juce::Colour accent() { return accentRef(); }
     static void setAccent (juce::Colour c) { accentRef() = c; }
 
@@ -99,35 +100,8 @@ struct Form
     // och bara den sista i signalfärgen när ratten är långt ifrån noll. Ingen färgad ring.
     static void knob (juce::Graphics& g, juce::Rectangle<float> r, float pos, float a0, float a1, bool enabled, bool bipolar, juce::Colour acc)
     {
-        const float size = juce::jmin (r.getWidth(), r.getHeight());
-        const auto c = r.getCentre();
-        const float rad = size * 0.5f;
-        const float capR = rad * 0.70f;
-        const float angle = a0 + pos * (a1 - a0);
-        // skalan
-        const int ticks = 11;
-        for (int i = 0; i < ticks; ++i)
-        {
-            const float t = (float) i / (float) (ticks - 1);
-            const float a = a0 + t * (a1 - a0);
-            const bool lit = bipolar ? ((t >= 0.5f && t <= pos + 1.0e-4f) || (t <= 0.5f && t >= pos - 1.0e-4f)) : t <= pos + 1.0e-4f;
-            const float dr = juce::jmax (1.0f, size * 0.022f);
-            const auto p = c.getPointOnCircumference (rad - dr * 1.5f, a);
-            g.setColour (! enabled ? hair2() : (lit ? acc : hair2()));
-            g.fillEllipse (juce::Rectangle<float> (dr * 2, dr * 2).withCentre (p));
-        }
-        // locket: mattsvart med en hårfin kant och lite ljus uppifrån
-        const auto cap = juce::Rectangle<float> (capR * 2, capR * 2).withCentre (c);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2e3134), cap.getX(), cap.getY(), juce::Colour (0xff1b1d1f), cap.getX(), cap.getBottom(), false));
-        g.fillEllipse (cap);
-        g.setColour (juce::Colour (0xff4a4f54));
-        g.drawEllipse (cap.reduced (0.5f), 1.0f);
-        // visaren
-        const auto p0 = c.getPointOnCircumference (capR * 0.30f, angle);
-        const auto p1 = c.getPointOnCircumference (capR * 0.92f, angle);
-        const bool hot = enabled && (bipolar ? std::abs (pos - 0.5f) > 0.35f : pos > 0.85f);
-        g.setColour (! enabled ? ink3() : ink());
-        g.drawLine ({ p0, p1 }, juce::jmax (1.6f, size * 0.045f));
+        juce::ignoreUnused (bipolar,acc);
+        tele::dial(g,r.getCentreX(),r.getCentreY(),juce::jmin(r.getWidth(),r.getHeight())*.48f,a0+pos*(a1-a0),a0,a1,juce::Colour(enabled?0xffdfc698:0xff908372));
     }
 
     // Knapp: hårlinje, text i ink2. På = text i ink och en liten lysdiod i signalfärgen. Aldrig fylld.
