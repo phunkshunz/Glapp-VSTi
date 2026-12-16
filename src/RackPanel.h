@@ -13,18 +13,18 @@ class RackPanel final : public Component, private Timer, public FileDragAndDropT
         Cell(AP& ap, String key, String name,String items={}){
             title.setText(name,dontSendNotification);
             title.setJustificationType(Justification::centred);
-            title.setColour(Label::textColourId,Colour(0xffddd5bf));
+            title.setColour(Label::textColourId,Colour(0xffd9d6cf));
             addAndMakeVisible(title);
             if(items.isNotEmpty()){
                 box.addItemList(StringArray::fromTokens(items,"|",""),1);
-                box.setColour(ComboBox::backgroundColourId,Colour(0xff313735));
+                box.setColour(ComboBox::backgroundColourId,Colour(0xff232527));
                 addAndMakeVisible(box);
                 ca=std::make_unique<AP::ComboBoxAttachment>(ap,key,box);
             } else {
                 slider.setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
                 slider.setTextBoxStyle(Slider::TextBoxBelow,false,90,19);
-                slider.setColour(Slider::rotarySliderFillColourId,Colour(0xffef8345));
-                slider.setColour(Slider::rotarySliderOutlineColourId,Colour(0xff414643));
+                slider.setColour(Slider::rotarySliderFillColourId,Colour(0xffff8a1f));
+                slider.setColour(Slider::rotarySliderOutlineColourId,Colour(0xff34383b));
                 slider.setColour(Slider::textBoxOutlineColourId,Colours::transparentBlack);
                 addAndMakeVisible(slider);
                 sa=std::make_unique<AP::SliderAttachment>(ap,key,slider);
@@ -37,7 +37,7 @@ class RackPanel final : public Component, private Timer, public FileDragAndDropT
             slider.setBounds(r); box.setBounds(r.withSizeKeepingCentre(r.getWidth(),30));
         }
         void paint(Graphics& g) override{
-            g.setColour(Colour(0xff252a28));g.fillRoundedRectangle(getLocalBounds().toFloat(),5);
+            g.setColour(Colour(0xff232527));g.fillRoundedRectangle(getLocalBounds().toFloat(),5);
         }
     };
     GlappProcessor& proc;
@@ -48,7 +48,7 @@ class RackPanel final : public Component, private Timer, public FileDragAndDropT
     ComboBox banks, page, pad;
     Label info;
     std::vector<float> memory;
-    Colour orange{0xffef8345}, ink{0xff171918};
+    Colour orange{0xffff8a1f}, ink{0xff121314};
     bool expanded=false, bSide=false;
     int tab=0;
     void put(int i,float v){
@@ -103,13 +103,13 @@ public:
     explicit RackPanel(GlappProcessor& p):proc(p){
         for(auto* c:std::initializer_list<Component*>{&toggle,&panic,&compare,&reset,&action,&copy,&paste,&banks,&page,&pad,&info,&freeze})addAndMakeVisible(c);
         for(auto* c:{&toggle,&panic,&compare,&reset,&action,&copy,&paste,&freeze}){
-            c->setColour(TextButton::buttonColourId,Colour(0xff373d39));
-            c->setColour(TextButton::buttonOnColourId,Colour(0xff934619));
+            c->setColour(TextButton::buttonColourId,Colour(0xff232527));
+            c->setColour(TextButton::buttonOnColourId,Colour(0xffff8a1f));
         }
-        toggle.setColour(TextButton::buttonColourId,Colour(0xff96461f));
+        toggle.setColour(TextButton::buttonColourId,Colour(0xff994617));
         panic.setColour(TextButton::buttonColourId,Colour(0xff733631));
         panic.onClick=[this]{proc.rack.panic.store(true);};
-        info.setColour(Label::textColourId,Colour(0xffd5cdb8));
+        info.setColour(Label::textColourId,Colour(0xffd9d6cf));
         banks.setTextWhenNothingSelected("PROFIL");
         banks.onChange=[this]{profile(banks.getSelectedItemIndex());};
         toggle.onClick=[this]{
@@ -195,12 +195,12 @@ public:
         if(tab==2)return;
         for(int j=-3;j<=3;++j){
             int x=580+j*140;
-            g.setColour(j?Colour(0xff3f4843):Colour(0xff96816c));g.drawVerticalLine(x,438,768);
+            g.setColour(j?Colour(0xff34383b):Colour(0xff96816c));g.drawVerticalLine(x,438,768);
             g.setColour(Colours::lightgrey);g.drawText(String(j*20)+" ms",x-40,410,80,24,Justification::centred);
         }
         for(int t=8*tab;t<8*(tab+1);++t){
             int y=454+(t%8)*41;
-            g.setColour(Colour(0xffd5cdb8));g.drawText(String::fromUTF8(gl::trackName(t)),26,y-11,120,22,Justification::centredLeft);
+            g.setColour(Colour(0xffd9d6cf));g.drawText(String::fromUTF8(gl::trackName(t)),26,y-11,120,22,Justification::centredLeft);
             g.drawText(String(trail[t][head[t]],1),1010,y-11,76,22,Justification::centredRight);
             for(int j=0;j<32;++j){
                 int pos=(head[t]+32-j)%32;

@@ -121,6 +121,7 @@ private:
     GlappProcessor& proc;
     std::unique_ptr<GlappPanel> panel;
     sprak::Knapp sprakKnapp;
+    ArmLnF rackLook;
     lab::RackPanel rackPanel{proc};
 #if GLAPP_XL
     licens::Ruta licensRuta;   // ber om bundlenyckeln tills XL är upplåst

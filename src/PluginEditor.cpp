@@ -10,8 +10,8 @@ juce::String U (const char* s) { return sprak::tr (juce::String::fromUTF8 (s)); 
 void label (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& t, juce::Colour c = muted, float size = 9.5f,
             juce::Justification j = juce::Justification::centredLeft)
 {
-    g.setColour (c == muted ? mh::Form::ink3() : c);
-    g.setFont (mh::Form::text (size + 0.5f, false, 0.1f));
+    g.setColour (c == muted ? concrete : c);
+    g.setFont (mh::Form::text (size + 1.f, true, 0.025f));
     g.drawText (sprak::tr (t), r, j, false);
 }
 
@@ -37,18 +37,19 @@ public:
     std::function<void()> onClick;
     void paint (juce::Graphics& g) override
     {
-        // ordmärket: bara namnet, i Plex, med luft mellan bokstäverna. Inga ikoner.
-        auto r = getLocalBounds();
-        g.setColour (mh::Form::ink());
-        g.setFont (mh::Form::text (30.0f, true, 0.22f));
-        g.drawText (kName, r.removeFromTop (40), juce::Justification::centredLeft);
-        g.setColour (mh::Form::ink3());
-        g.setFont (mh::Form::text (9.5f, false, 0.2f));
-        g.drawText ("MASKINHALLEN  /  PHUNKSHUNZ", r.removeFromTop (14), juce::Justification::centredLeft);
-        // signalfärgen, en gång: en liten fyrkant efter namnet
-        g.setColour (mh::Form::accent());
-        const float wx = 6.0f + juce::GlyphArrangement::getStringWidth (mh::Form::text (30.0f, true, 0.22f), kName);
-        g.fillRect (juce::Rectangle<float> (wx, 25.0f, 5.0f, 5.0f));
+        g.setColour (sodium);
+        g.setFont (mh::Form::text (31.0f, true, 0.015f));
+        g.drawText ("GLAPP", 8, 2, 96, 33, juce::Justification::centredLeft);
+        if (GLAPP_XL)
+        {
+            g.fillRoundedRectangle (103.f, 9.f, 30.f, 19.f, 3.f);
+            g.setColour (ground);
+            g.setFont (mh::Form::text (16.f, true));
+            g.drawText ("XL", 103, 9, 30, 19, juce::Justification::centred);
+        }
+        g.setColour (concrete);
+        g.setFont (mh::Form::text (10.5f, true, 0.04f));
+        g.drawText ("MIDI  /  MASKINHALLEN", 9, 34, 154, 14, juce::Justification::centredLeft);
     }
     void mouseUp (const juce::MouseEvent&) override { if (onClick) onClick(); }
     void mouseEnter (const juce::MouseEvent&) override { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
@@ -94,8 +95,8 @@ public:
         {
             auto c = juce::Rectangle<float> (r.getX() + i * cw, r.getY(), cw, r.getHeight()).reduced (1.0f, 4.0f);
             const bool beat = (i % 4) == 0;
-            g.setColour (beat ? mh::Form::cell() : mh::Form::raised());
-            g.fillRect (c);
+            g.setColour (beat ? line2 : line);
+            g.fillRoundedRectangle (c, 2.5f);
             const auto st = proc.pattern.get (t, i);
             if (eukl != EuAv && euGen[(size_t) i])
             {
@@ -113,7 +114,7 @@ public:
                 // mönstrets slag som EUKLID tystar: bara en svag skugga
                 const float h = c.getHeight() * (0.18f + 0.82f * (float) st.vel / 127.0f);
                 g.setColour (col.withAlpha (0.16f));
-                g.fillRect (c.withTop (c.getBottom() - h));
+                g.fillRoundedRectangle (c.withTop (c.getBottom() - h), 2.5f);
             }
             else if (st.vel > 0)
             {
@@ -161,7 +162,7 @@ public:
             {
                 // spelhuvudet: orange slöja över rutan och en tydlig orange list under
                 g.setColour (mh::Form::accent().withAlpha (0.28f));
-                g.fillRect (c);
+                g.fillRoundedRectangle (c, 2.5f);
                 g.setColour (mh::Form::accent());
                 g.fillRect (juce::Rectangle<float> (c.getX(), c.getBottom() + 1.0f, c.getWidth(), 3.0f));
             }
@@ -434,7 +435,6 @@ private:
 GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
 {
     setLookAndFeel (&lnf);
-    juce::LookAndFeel::setDefaultLookAndFeel (&lnf);   // all text (även tooltips och menyer) får Plex
     auto& s = proc.apvts;
 
     auto* lg = new GlappLogo();
@@ -527,7 +527,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
 
 #if GLAPP_XL
     songBtn.attach (s, "lmotor");
-    songBtn.setColour (juce::TextButton::buttonOnColourId, sodiumDk);
+    songBtn.setColour (juce::TextButton::buttonOnColourId, sodium);
     songBtn.setTooltip (U ("LÅTMOTOR: GLAPP XL bygger hela låten själv. Intro, uppbyggnad, dropp, break, lyft med virvelrulle och utro. Spår kommer in och går ut på 4-taktsgränser, så att det låter som en låt och inte som misstag. Följer låtens position i Bitwig: takt 1 = introts början."));
     formBox.attach (s, "lform");
     formBox.setTooltip (U ("Låtens form. KLUBB 128 = full klubblåt, KORT 64 = snabb skiss, HYPNOS 96 = långa uppbyggnader och långt dropp, MARATON = rullar i evighet utan intro och utro."));
@@ -569,7 +569,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
         {
             rb[i]->setClickingTogglesState (true);
             rb[i]->setRadioGroupId (4711);
-            rb[i]->setColour (juce::TextButton::buttonOnColourId, sodiumDk);
+            rb[i]->setColour (juce::TextButton::buttonOnColourId, sodium);
             rb[i]->setToggleState (proc.ritaLage.load() == i, juce::dontSendNotification);
             rb[i]->onClick = [this, i] { proc.ritaLage.store (i); repaint(); };
             addAndMakeVisible (*rb[i]);
@@ -585,7 +585,7 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
     tidRemsa = std::make_unique<TidRemsa> (proc);
     tidRemsa->setTooltip (U ("TID: dra staplarna upp för en längre 16-del, ner för en kortare. Takten håller ändå sin längd, bara gunget inuti ändras. Dubbelklick = rak."));
     tidPaBtn.attach (s, "tidpa");
-    tidPaBtn.setColour (juce::TextButton::buttonOnColourId, sodiumDk);
+    tidPaBtn.setColour (juce::TextButton::buttonOnColourId, sodium);
     tidPaBtn.setTooltip (U ("TID PÅ/AV: av = alla 16-delar lika långa."));
     tidSlump.setTooltip (U ("SLUMP: de flesta 16-delar raka, några korta eller långa. Ettan i takten rörs aldrig."));
     tidSlump.onClick = [this] { proc.slumpaTid(); tidRemsa->repaint(); };
@@ -613,7 +613,6 @@ GlappPanel::GlappPanel (GlappProcessor& p) : proc (p)
 GlappPanel::~GlappPanel()
 {
     stopTimer();
-    juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     setLookAndFeel (nullptr);
 }
 
@@ -704,10 +703,11 @@ void GlappPanel::paint (juce::Graphics& g)
 {
     g.fillAll (ground);
 
-    // hårlinje under toppraden, i stället för varningsranden
-    g.setColour (mh::Form::hair());
-    g.fillRect (0, topArea.getBottom(), getWidth(), 1);
-
+    g.setColour (ArmColours::panel);
+    g.fillRoundedRectangle (topArea.toFloat(), 6.f);
+    g.fillRoundedRectangle (laneArea.toFloat(), 6.f);
+    g.setColour (line);
+    g.drawRoundedRectangle (laneArea.toFloat().reduced (0.5f), 6.f, 1.f);
     drawPanel (g, urArea, "URVERKET", U ("hur spåren glider isär"));
     drawPanel (g, grooveArea, "GROOVE");
     if (navShown > 0)
@@ -1006,6 +1006,7 @@ GlappEditor::GlappEditor (GlappProcessor& p) : AudioProcessorEditor (&p), proc (
     };
     addAndMakeVisible (sprakKnapp);
     addAndMakeVisible(rackPanel);
+    rackPanel.setLookAndFeel (&rackLook);
 #if GLAPP_XL
     addChildComponent (licensRuta);
     licensRuta.setVisible (! licens::upplast().load());

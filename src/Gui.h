@@ -34,8 +34,8 @@ inline juce::Colour box (int b)
 // spårens färger: varje spår har sin egen
 inline juce::Colour lane (int i)
 {
-    static const juce::Colour c[] = { juce::Colour (0xfff2efe8), juce::Colour (0xffff8a1f), juce::Colour (0xffffc24a), juce::Colour (0xff4fd1e0),
-                                      juce::Colour (0xff8fd19a), juce::Colour (0xffe58fb0), juce::Colour (0xff7fa6c4), juce::Colour (0xffb0a4d6) };
+    static const juce::Colour c[] = { sodium, cold, concrete, sodium.brighter (0.25f),
+                                      cold.darker (0.2f), text, sodiumDk, cold.brighter (0.25f) };
     return c[(size_t) (((i % 8) + 8) % 8)];
 }
 } // namespace ArmColours
@@ -43,14 +43,112 @@ inline juce::Colour lane (int i)
 // All svensk text går genom utf8(): den blir engelsk när EN är valt.
 inline juce::String utf8 (const char* s) { return sprak::tr (juce::String::fromUTF8 (s)); }
 
-// Rattar, knappar, listor och typsnitt kommer från formspråket.
-class ArmLnF : public mh::FormLookAndFeel
+// Samma reglage och statusfärger som BETONG XL.
+class ArmLnF : public juce::LookAndFeel_V4
 {
 public:
-    ArmLnF() { mh::Form::setAccent (ArmColours::sodium); }
-};
+    ArmLnF()
+    {
+        using namespace ArmColours;
+        setColour (juce::ResizableWindow::backgroundColourId, ground);
+        setColour (juce::TextButton::buttonColourId, raised);
+        setColour (juce::TextButton::buttonOnColourId, sodium);
+        setColour (juce::TextButton::textColourOffId, text);
+        setColour (juce::TextButton::textColourOnId, ground);
+        setColour (juce::ComboBox::backgroundColourId, raised);
+        setColour (juce::ComboBox::textColourId, text);
+        setColour (juce::ComboBox::outlineColourId, line2);
+        setColour (juce::ComboBox::arrowColourId, sodium);
+        setColour (juce::PopupMenu::backgroundColourId, panel);
+        setColour (juce::PopupMenu::textColourId, text);
+        setColour (juce::PopupMenu::highlightedBackgroundColourId, sodium);
+        setColour (juce::PopupMenu::highlightedTextColourId, ground);
+        setColour (juce::PopupMenu::headerTextColourId, muted);
+        setColour (juce::Slider::rotarySliderFillColourId, sodium);
+        setColour (juce::Slider::textBoxTextColourId, text);
+        setColour (juce::Slider::textBoxBackgroundColourId, raised);
+        setColour (juce::Slider::textBoxOutlineColourId, line2);
+        setColour (juce::Label::textColourId, text);
+        setColour (juce::ListBox::backgroundColourId, panel);
+        setColour (juce::ScrollBar::thumbColourId, line2);
+        setColour (juce::ToggleButton::textColourId, text);
+        setColour (juce::ToggleButton::tickColourId, sodium);
+    }
 
-// Ratt med namn under och värde som visas när man skruvar.
+    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos,
+                           float startAngle, float endAngle, juce::Slider& s) override
+    {
+        using namespace ArmColours;
+        auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h).reduced (2.0f);
+        const float size = juce::jmin (bounds.getWidth(), bounds.getHeight());
+        auto r = juce::Rectangle<float> (size, size).withCentre (bounds.getCentre());
+        const float thick = juce::jmax (2.5f, size * 0.09f);
+        const auto arcR = r.reduced (thick * 0.5f);
+        const float angle = startAngle + pos * (endAngle - startAngle);
+        const auto accent = s.findColour (juce::Slider::rotarySliderFillColourId);
+
+        juce::Path track;
+        track.addCentredArc (arcR.getCentreX(), arcR.getCentreY(), arcR.getWidth() * 0.5f, arcR.getHeight() * 0.5f, 0, startAngle, endAngle, true);
+        g.setColour (line);
+        g.strokePath (track, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+
+        // bipolära rattar (min < 0) fylls från mitten
+        const bool bipolar = s.getMinimum() < 0.0 && s.getMaximum() > 0.0;
+        const float from = bipolar ? (startAngle + endAngle) * 0.5f : startAngle;
+        juce::Path val;
+        val.addCentredArc (arcR.getCentreX(), arcR.getCentreY(), arcR.getWidth() * 0.5f, arcR.getHeight() * 0.5f, 0,
+                           juce::jmin (from, angle), juce::jmax (from, angle), true);
+        g.setColour (s.isEnabled() ? accent : muted);
+        g.strokePath (val, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+
+        auto body = r.reduced (thick * 1.7f);
+        g.setColour (raised);
+        g.fillEllipse (body);
+        g.setColour (line2);
+        g.drawEllipse (body, 1.0f);
+
+        juce::Path ptr;
+        const float pl = body.getWidth() * 0.32f;
+        ptr.addRoundedRectangle (-1.5f, -body.getHeight() * 0.5f + 3.0f, 3.0f, pl, 1.5f);
+        g.setColour (juce::Colour (0xfff2efe8));
+        g.fillPath (ptr, juce::AffineTransform::rotation (angle).translated (body.getCentreX(), body.getCentreY()));
+    }
+
+    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& bg, bool over, bool down) override
+    {
+        using namespace ArmColours;
+        auto r = b.getLocalBounds().toFloat().reduced (0.5f);
+        auto c = b.getToggleState() ? b.findColour (juce::TextButton::buttonOnColourId) : bg;
+        if (down) c = c.brighter (0.15f);
+        else if (over) c = c.brighter (0.06f);
+        g.setColour (c);
+        g.fillRoundedRectangle (r, 4.0f);
+        g.setColour (b.getToggleState() ? c : (over ? sodium.withAlpha (0.6f) : line2));
+        g.drawRoundedRectangle (r, 4.0f, 1.0f);
+    }
+
+    juce::Font getTextButtonFont (juce::TextButton&, int h) override { return juce::FontOptions (juce::jmin (13.5f, h * 0.55f), juce::Font::bold); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return mh::Form::text (13.5f, true); }
+    juce::Font getPopupMenuFont() override { return juce::FontOptions (14.0f); }
+
+    void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override
+    {
+        using namespace ArmColours;
+        auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
+        g.setColour (raised); g.fillRoundedRectangle (r, 4.0f);
+        g.setColour (box.hasKeyboardFocus (true) ? sodium : line2); g.drawRoundedRectangle (r, 4.0f, 1.0f);
+        juce::Path arrow;
+        const float ax = (float) w - 14.0f, ay = (float) h * 0.5f;
+        arrow.addTriangle (ax - 4, ay - 2, ax + 4, ay - 2, ax, ay + 3);
+        g.setColour (sodium); g.fillPath (arrow);
+    }
+
+    void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
+    {
+        label.setBounds (6, 1, box.getWidth() - 24, box.getHeight() - 2);
+        label.setFont (getComboBoxFont (box));
+    }
+};// Ratt med namn under och värde som visas när man skruvar.
 class Knob : public juce::Component
 {
 public:
@@ -81,7 +179,7 @@ public:
         using namespace ArmColours;
         auto r = getLocalBounds();
         auto bottom = r.removeFromBottom (26);
-        g.setColour (mh::Form::ink3());
+        g.setColour (mh::Form::ink2());
         g.setFont (mh::Form::text (10.0f, false, 0.08f));
         g.drawText (sprak::tr (name), bottom.removeFromTop (12), juce::Justification::centred, true);
         g.setColour (mh::Form::ink2());
@@ -98,10 +196,14 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };
 
-// Rubrik + hårlinje (formspråket): inga kort, inga rundade lådor.
+// Sektioner i frontplåten.
 inline void drawPanel (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title, const juce::String& sub = {})
 {
-    if (title.isNotEmpty()) mh::Form::section (g, r.reduced (2, 2), sprak::tr (title).toUpperCase(), sprak::tr (sub));
+    g.setColour (ArmColours::panel);
+    g.fillRoundedRectangle (r.toFloat(), 6.0f);
+    g.setColour (ArmColours::line);
+    g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 6.0f, 1.0f);
+    if (title.isNotEmpty()) mh::Form::section (g, r.reduced (6, 2), sprak::tr (title).toUpperCase(), sprak::tr (sub));
 }
 
 // Liten ratt för spårremsorna: namn under, värdet visas medan man skruvar.
@@ -132,8 +234,8 @@ public:
     void paint (juce::Graphics& g) override
     {
         using namespace ArmColours;
-        g.setColour (dragging ? mh::Form::ink() : mh::Form::ink3());
-        g.setFont (dragging ? mh::Form::mono (9.5f) : mh::Form::text (9.5f, false, 0.08f));
+        g.setColour (dragging ? mh::Form::ink() : mh::Form::ink2());
+        g.setFont (dragging ? mh::Form::mono (9.5f) : mh::Form::text (10.5f, true, 0.01f));
         g.drawText (dragging ? slider.getTextFromValue (slider.getValue()) : sprak::tr (name), getLocalBounds().removeFromBottom (11), juce::Justification::centred, false);
     }
     void resized() override { slider.setBounds (getLocalBounds().withTrimmedBottom (11)); }
@@ -192,7 +294,7 @@ public:
         b = b.reduced (s * 0.12f);
         g.setColour (over || down ? mh::Form::hair2().brighter (0.3f) : mh::Form::hair2());
         g.drawRect (b, 1.0f);
-        g.setColour (down ? mh::Form::accent() : (over ? mh::Form::ink() : mh::Form::ink3()));
+        g.setColour (down ? mh::Form::accent() : (over ? mh::Form::ink() : mh::Form::ink2()));
         const float d = s * 0.11f;
         auto dot = [&] (float x, float y) { g.fillEllipse (b.getX() + b.getWidth() * x - d * 0.5f, b.getY() + b.getHeight() * y - d * 0.5f, d, d); };
         const int f = face;
