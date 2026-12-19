@@ -504,7 +504,7 @@ void GlappPanel::timerCallback()
 
 void GlappPanel::paint (juce::Graphics& g)
 {
-    tele::chassis(g,getWidth(),getHeight());
+    g.fillAll (mh::Form::bg());   // krämvit grund: allt i GLAPP ritas direkt på den
 
     // hårlinje under toppraden, i stället för varningsranden
     g.setColour (mh::Form::hair());
@@ -514,7 +514,7 @@ void GlappPanel::paint (juce::Graphics& g)
     drawPanel (g, grooveArea, "GROOVE");
     if (navShown > 0)
     {
-        g.setColour (navShown == 2 ? juce::Colour (0xff5fd36a) : juce::Colour (0xff7a6a3a));
+        g.setColour (navShown == 2 ? juce::Colour (0xff3f8f4a) : juce::Colour (0xff9b9486));
         g.fillEllipse ((float) navBtn.getX() - 12.f, (float) navBtn.getBounds().getCentreY() - 3.5f, 7.f, 7.f);
     }
     drawPanel (g, ljudArea, "LJUD", U ("tunga samplingar"));

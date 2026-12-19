@@ -27,8 +27,9 @@ namespace mh
 struct Form
 {
     // ---------------------------------------------------------------- färger
-    static constexpr juce::uint32 kBg = 0xff201f1b, kPanel = 0xff45463e, kRaised = 0xff373730, kCell = 0xff26241e,
-                                  kHair = 0xff716952, kHair2 = 0xffa99471, kInk = 0xfff8eed2, kInk2 = 0xffe3d6ba, kInk3 = 0xffe3d6ba;
+    // MASKINHALLEN-temat: krämvit grund, mörk text, kolgrå vred
+    static constexpr juce::uint32 kBg = 0xffece6d9, kPanel = 0xfff5f1e8, kRaised = 0xffe4ddcf, kCell = 0xffd9d1c1,
+                                  kHair = 0xffcfc6b5, kHair2 = 0xff9b9486, kInk = 0xff26262a, kInk2 = 0xff47433c, kInk3 = 0xff5f5b53;
     static juce::Colour bg()     { return juce::Colour (kBg); }
     static juce::Colour panel()  { return juce::Colour (kPanel); }
     static juce::Colour raised() { return juce::Colour (kRaised); }
@@ -38,7 +39,7 @@ struct Form
     static juce::Colour ink()    { return juce::Colour (kInk); }
     static juce::Colour ink2()   { return juce::Colour (kInk2); }
     static juce::Colour ink3()   { return juce::Colour (kInk3); }
-    static juce::Colour& accentRef() { static juce::Colour a { 0xffefba68 }; return a; }
+    static juce::Colour& accentRef() { static juce::Colour a { 0xffd0503e }; return a; }
     static juce::Colour accent() { return accentRef(); }
     static void setAccent (juce::Colour c) { accentRef() = c; }
 
@@ -101,7 +102,7 @@ struct Form
     static void knob (juce::Graphics& g, juce::Rectangle<float> r, float pos, float a0, float a1, bool enabled, bool bipolar, juce::Colour acc)
     {
         juce::ignoreUnused (bipolar,acc);
-        tele::dial(g,r.getCentreX(),r.getCentreY(),juce::jmin(r.getWidth(),r.getHeight())*.48f,a0+pos*(a1-a0),a0,a1,juce::Colour(enabled?0xffdfc698:0xff908372));
+        tele::dial(g,r.getCentreX(),r.getCentreY(),juce::jmin(r.getWidth(),r.getHeight())*.48f,a0+pos*(a1-a0),a0,a1,enabled?accent():juce::Colour(0xff9b9486));
     }
 
     // Knapp: hårlinje, text i ink2. På = text i ink och en liten lysdiod i signalfärgen. Aldrig fylld.

@@ -5,37 +5,37 @@
 #include "Sprak.h"
 #include "Formsprak.h"
 
-// Utseende: MASKINHALLENS grundschema. Mörk kolgrå, natriumorange och kallt turkos.
+// Utseende: MASKINHALLEN-temat (Tele.h) — krämvita paneler, kolgrå tryck och GLAPPs korallröda signalfärg.
 // Formen (typsnitt, rattar, knappar) kommer från Formsprak.h.
 namespace ArmColours
 {
-const juce::Colour ground   { mh::Form::kBg };
-const juce::Colour panel    { mh::Form::kPanel };
-const juce::Colour raised   { mh::Form::kRaised };
-const juce::Colour line     { mh::Form::kHair };
-const juce::Colour line2    { mh::Form::kHair2 };
-const juce::Colour text     { mh::Form::kInk };
-const juce::Colour muted    { mh::Form::kInk3 };
-const juce::Colour sodium   { 0xffefba68 };   // natriumorange: på, spelar, vald
-const juce::Colour sodiumDk { 0xffb98343 };
-const juce::Colour cold     { 0xffd9c79d };   // turkos
-const juce::Colour coldDk   { 0xffbfa67b };
-const juce::Colour concrete { 0xffb9b6ae };
-const juce::Colour steel    { 0xff8b8e91 };
+const juce::Colour ground   = tema::chassis;
+const juce::Colour panel    = tema::paper;
+const juce::Colour raised   = tema::knob;
+const juce::Colour line     { 0xffcfc6b5 };
+const juce::Colour line2    { 0xff9b9486 };
+const juce::Colour text     = tema::ink;
+const juce::Colour muted    = tema::inkSoft;
+const juce::Colour sodium   = tema::accent;   // natriumorange: på, spelar, vald
+const juce::Colour sodiumDk = tema::accentDk;
+const juce::Colour cold     { 0xff3c6e9e };   // turkos
+const juce::Colour coldDk   { 0xff2d5479 };
+const juce::Colour concrete { 0xffb89b3a };
+const juce::Colour steel    { 0xff6b767d };
 
 // lådornas färger: en färg per låda så man ser vad som är vad
 inline juce::Colour box (int b)
 {
     static const juce::Colour c[] = { juce::Colour (0xffff8a1f), juce::Colour (0xff4fd1e0), juce::Colour (0xffffc24a),
-                                      juce::Colour (0xff8fd19a), juce::Colour (0xffe58fb0), juce::Colour (0xffb0a4d6) };
+                                      juce::Colour (0xff8fd19a), juce::Colour (0xffe58fb0), juce::Colour (0xff6f5bb0) };
     return c[(size_t) (((b % 6) + 6) % 6)];
 }
 
 // spårens färger: varje spår har sin egen
 inline juce::Colour lane (int i)
 {
-    static const juce::Colour c[] = { juce::Colour (0xfff2efe8), juce::Colour (0xffff8a1f), juce::Colour (0xffffc24a), juce::Colour (0xff4fd1e0),
-                                      juce::Colour (0xff8fd19a), juce::Colour (0xffe58fb0), juce::Colour (0xff7fa6c4), juce::Colour (0xffb0a4d6) };
+    static const juce::Colour c[] = { tema::ink, juce::Colour (0xffff8a1f), juce::Colour (0xffffc24a), juce::Colour (0xff4fd1e0),
+                                      juce::Colour (0xff8fd19a), juce::Colour (0xffe58fb0), juce::Colour (0xff3c6e9e), juce::Colour (0xff6f5bb0) };
     return c[(size_t) (((i % 8) + 8) % 8)];
 }
 } // namespace ArmColours
@@ -89,7 +89,7 @@ public:
         g.drawText (slider.getTextFromValue (slider.getValue()), bottom, juce::Justification::centred, true);
     }
 
-    void resized() override { slider.setBounds (getLocalBounds().withTrimmedBottom (26)); }
+    void resized() override { slider.setBounds (getLocalBounds().withTrimmedBottom (28)); }
 
     juce::Slider slider;
 
